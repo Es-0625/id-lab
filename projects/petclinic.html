@@ -59,20 +59,21 @@
 </section>
 
 <section id="team"><span class="section-num">02</span><h2>담당 역할과 협업</h2>
-<h3>팀의 역할 분담</h3>
+<h3>책임 영역별 오너십</h3>
+<p>팀은 각자가 책임질 영역을 기준으로 오너십(Ownership)을 나눴습니다. 프로젝트 관리·모니터링, 인프라, 서비스 리소스, 보안, 확장 설계의 다섯 영역에 담당자를 정했습니다.</p>
 <div class="table-scroll"><table>
-  <thead><tr><th>담당자</th><th>담당 영역</th></tr></thead>
+  <thead><tr><th>오너십</th><th>담당자</th><th>담당 영역</th></tr></thead>
   <tbody>
-    <tr><td>이용희</td><td>팀장·일정 및 산출물 조율·모니터링</td></tr>
-    <tr><td>김원섭</td><td>VPC·서브넷·라우팅·NAT·ALB 등 인프라</td></tr>
-    <tr><td><strong>송진하</strong></td><td>Apache·Tomcat·PetClinic 등 서비스 리소스</td></tr>
-    <tr><td>김연우</td><td>SG·IAM·SSM·WAF 등 보안</td></tr>
-    <tr><td>김민석</td><td>ASG·Reader 확장 및 후속 확장 기술 검토</td></tr>
+    <tr><td>프로젝트 관리·모니터링</td><td>이용희</td><td>팀장, 일정 및 산출물 조율, 모니터링</td></tr>
+    <tr><td>인프라</td><td>김원섭</td><td>VPC·서브넷·라우팅·NAT·ALB 구성</td></tr>
+    <tr><td>서비스 리소스</td><td><strong>송진하</strong></td><td>Apache·Tomcat·PetClinic 구성과 Web/WAS·DB 연결</td></tr>
+    <tr><td>보안</td><td>김연우</td><td>SG·IAM·SSM·WAF 구성과 접근 제어</td></tr>
+    <tr><td>확장 설계</td><td>김민석</td><td>ASG·Reader 확장 및 후속 확장 기술 검토</td></tr>
   </tbody>
 </table></div>
 
-<h3>개인 담당 범위</h3>
-<p>저는 <strong>서비스가 실행되는 Web/WAS 환경과 계층 사이의 연결</strong>을 담당했습니다.</p>
+<h3>서비스 리소스 오너십과 개인 담당 범위</h3>
+<p>저는 <strong>서비스 리소스 오너십</strong>을 맡아 서비스가 실행되는 Web/WAS 환경과 계층 사이의 연결을 담당했습니다.</p>
 <ul>
   <li>Apache에서 내부 ALB로 요청을 전달하는 프록시 구성</li>
   <li>Tomcat 설치와 PetClinic 배포</li>
