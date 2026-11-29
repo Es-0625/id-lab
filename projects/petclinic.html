@@ -24,7 +24,7 @@
 <div class="layout">
 <aside class="toc"><strong>CONTENTS</strong><nav aria-label="목차">
   <a href="#overview">01 프로젝트 개요</a>
-  <a href="#team">02 담당 역할과 협업</a>
+  <a href="#team">02 책임 영역별 오너십과 협업</a>
   <a href="#architecture">03 전체 아키텍처와 요청 흐름</a>
   <a href="#decisions">04 주요 설계 결정과 변경 이유</a>
   <a href="#build">05 서비스 구축과 DB 연결</a>
@@ -58,13 +58,15 @@
 </table></div>
 </section>
 
-<section id="team"><span class="section-num">02</span><h2>담당 역할과 협업</h2>
+<section id="team"><span class="section-num">02</span><h2>책임 영역별 오너십과 협업</h2>
 <h3>책임 영역별 오너십</h3>
-<p>팀은 각자가 책임질 영역을 기준으로 오너십(Ownership)을 나눴습니다. 프로젝트 관리·모니터링, 인프라, 서비스 리소스, 보안, 확장 설계의 다섯 영역에 담당자를 정했습니다.</p>
+<p>팀은 각자가 책임질 영역을 기준으로 오너십(Ownership)을 나눴습니다. 프로젝트 리딩은 이용희와 송진하가 함께 수행했으며, 모니터링·인프라·서비스 리소스·보안·확장 설계는 영역별 오너십으로 구분했습니다.</p>
 <div class="table-scroll"><table>
   <thead><tr><th>오너십</th><th>담당자</th><th>담당 영역</th></tr></thead>
   <tbody>
-    <tr><td>프로젝트 관리·모니터링</td><td>이용희</td><td>팀장, 일정 및 산출물 조율, 모니터링</td></tr>
+    <tr><td>프로젝트 리딩</td><td>이용희</td><td>팀장, 회의 진행, 멘토링 보고</td></tr>
+    <tr><td>프로젝트 리딩</td><td><strong>송진하</strong></td><td>일정·진척 관리, 기술 방향 결정, 팀원 간 작업 조율, 문제 해결 지원</td></tr>
+    <tr><td>모니터링</td><td>이용희</td><td>CloudWatch 기반 모니터링</td></tr>
     <tr><td>인프라</td><td>김원섭</td><td>VPC·서브넷·라우팅·NAT·ALB 구성</td></tr>
     <tr><td>서비스 리소스</td><td><strong>송진하</strong></td><td>Apache·Tomcat·PetClinic 구성과 Web/WAS·DB 연결</td></tr>
     <tr><td>보안</td><td>김연우</td><td>SG·IAM·SSM·WAF 구성과 접근 제어</td></tr>
@@ -72,8 +74,9 @@
   </tbody>
 </table></div>
 
-<h3>서비스 리소스 오너십과 개인 담당 범위</h3>
-<p>저는 <strong>서비스 리소스 오너십</strong>을 맡아 서비스가 실행되는 Web/WAS 환경과 계층 사이의 연결을 담당했습니다.</p>
+<h3>서비스 리소스 오너십과 프로젝트 리딩</h3>
+<p>저는 <strong>프로젝트 리딩과 서비스 리소스 오너십</strong>을 함께 맡았습니다. 프로젝트 리딩에서는 이용희가 <strong>회의 진행과 멘토링 보고</strong>를 맡았고, 저는 <strong>일정·진척 관리, 기술 방향 결정, 팀원 간 작업 조율, 문제 해결 지원</strong>을 담당했습니다.</p>
+<p>서비스 리소스 영역에서는 서비스가 실행되는 Web/WAS 환경과 계층 사이의 연결을 담당했으며, 다음 작업을 수행했습니다.</p>
 <ul>
   <li>Apache에서 내부 ALB로 요청을 전달하는 프록시 구성</li>
   <li>Tomcat 설치와 PetClinic 배포</li>
