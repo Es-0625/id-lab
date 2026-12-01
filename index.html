@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<script>document.documentElement.classList.add('js')</script>
+<script>
+/* 로딩 화면은 탭에서 처음 들어올 때만 보여 준다. 상세 페이지에서 돌아오면 바로 본문을 연다 */
+(function(d){ d.classList.add('js'); try{ if(sessionStorage.getItem('idlab-intro')) d.classList.add('intro-seen'); else sessionStorage.setItem('idlab-intro','1'); }catch(e){} })(document.documentElement);
+</script>
 <title>이드's Lab — 송진하 포트폴리오</title>
 <meta name="description" content="작게 만들고, 직접 배포하고, 끝까지 기록합니다 — 클라우드 엔지니어 송진하의 포트폴리오." />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" />
@@ -76,7 +79,7 @@ h1,h2,h3{text-wrap:balance; overflow-wrap:break-word}
 .intro{position:fixed; inset:0; z-index:100; background:var(--ink); color:var(--on-panel); display:grid; place-items:center; padding:0 var(--pad); transition:transform .9s var(--ease); cursor:pointer}
 .intro.done{transform:translateY(-100%)}
 /* 스크립트가 꺼져 있으면 로딩 화면을 띄우지 않고, 스크립트가 도중에 멈춰도 6초 뒤에는 걷힌다 */
-html:not(.js) .intro{display:none}
+html:not(.js) .intro, .intro-seen .intro{display:none}
 .js .intro{animation:intro-failsafe .6s var(--ease) 6s forwards}
 @keyframes intro-failsafe{to{transform:translateY(-100%); visibility:hidden}}
 .load{width:min(640px,86vw); display:flex; flex-direction:column; align-items:center; text-align:center}
@@ -830,7 +833,12 @@ html:not(.js) .tabs{display:none}
     setTimeout(finishIntro, 520);
   }
 
-  if(reduce){
+  if(document.documentElement.classList.contains('intro-seen')){
+    introDone = true;
+    body.classList.add('ready');
+    setActive();
+    if(intro.parentNode) intro.parentNode.removeChild(intro);
+  } else if(reduce){
     introDone = true; paintLoad(100); finishIntro();
   } else {
     var KF = [ {t:0,p:0},{t:900,p:33},{t:1050,p:33},{t:1950,p:66},{t:2100,p:66},{t:3000,p:100} ];
