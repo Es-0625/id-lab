@@ -24,13 +24,12 @@
   <a href="#overview">01 프로젝트 개요와 요구사항</a>
   <a href="#team">02 책임 영역과 기술적 리딩</a>
   <a href="#architecture">03 서비스 구성과 전체 흐름</a>
-  <a href="#decisions">04 주요 설계 결정과 선택 이유</a>
-  <a href="#build">05 팀이 구축한 실행·보안·관측 기반</a>
-  <a href="#cicd">06 CI/CD 구현과 실제 배포 사례</a>
-  <a href="#dr">07 GCP 재해복구 구현과 전환 과정</a>
-  <a href="#troubleshooting">08 구현 과정에서 해결한 문제</a>
-  <a href="#validation">09 시험 조건과 검증 결과</a>
-  <a href="#reflection">10 성과와 구체적인 개선 계획</a>
+  <a href="#stack">04 전체 기술 구성과 주요 설계 결정</a>
+  <a href="#cicd">05 CI/CD 구현과 실제 배포 사례</a>
+  <a href="#dr">06 GCP 재해복구 구현과 전환 과정</a>
+  <a href="#troubleshooting">07 구현 과정에서 해결한 문제</a>
+  <a href="#validation">08 시험 조건과 검증 결과</a>
+  <a href="#reflection">09 성과와 구체적인 개선 계획</a>
 </nav></aside>
 
 <main id="content">
@@ -134,9 +133,52 @@
 <p class="sources">관련 기록: <a href="https://github.com/AWSome-BIT-Bespin/retail-store-app" target="_blank" rel="noopener">App 저장소</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra" target="_blank" rel="noopener">Infra 저장소</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-gitops" target="_blank" rel="noopener">GitOps 저장소</a></p>
 </section>
 
-<section id="decisions"><span class="section-num">04</span><h2>주요 설계 결정과 선택 이유</h2>
+<section id="stack"><span class="section-num">04</span><h2>전체 기술 구성과 주요 설계 결정</h2>
 <p>아래의 채택 구성과 사용 결과는 프로젝트 기록을 기준으로 설명합니다. 당시 남아 있는 선택 이유와, 프로젝트 종료 후 대안을 비교하며 보강한 판단을 구분했습니다. 대안별 비교는 모든 제품을 같은 조건으로 시험한 성능·비용 순위가 아닙니다.</p>
-<h3>CI는 GitHub Actions, AWS 배포 관리는 Argo CD</h3>
+<p>이 절의 인프라·플랫폼·보안·관측 구성은 팀이 구축한 결과입니다. 개인 담당인 CI/CD와 DR의 구현 과정은 05·06절에 이어서 설명합니다.</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>영역</th><th>사용한 기술·구성</th><th>선택 이유·설계 판단</th></tr></thead>
+  <tbody>
+    <tr><td>인프라</td><td>Terraform·Terragrunt, S3 Terraform State, AWS VPC(Public·App·DB), GCP VPC·Cloud SQL PSA</td><td>공통 코드를 환경마다 복사하지 않고 입력값·State만 분리, DB를 인터넷에 노출하지 않는 사설 연결</td></tr>
+    <tr><td>Kubernetes 플랫폼</td><td>EKS APP·MGMT 노드 그룹, HPA·Cluster Autoscaler, ALB·GCE Ingress</td><td>앱 요청 부하와 Argo CD·관리 도구가 같은 자원을 놓고 경쟁하는 정도를 줄이기 위한 분리</td></tr>
+    <tr><td>데이터·사용자 상태</td><td>RDS PostgreSQL(Orders), DynamoDB(Cart), ElastiCache for Valkey(UI·Checkout), Catalog JSON</td><td>완료 주문을 우선 보호하고, 사용자 상태는 Pod 교체와 분리</td></tr>
+    <tr><td>접근·접속정보</td><td>EKS Pod Identity, Secrets Manager → ESO → Kubernetes Secret</td><td>과제 요구사항에 따른 접속정보 외부화, 전용 계정·최소권한 분리는 후속 과제</td></tr>
+    <tr><td>배포</td><td>GitHub Actions, Helm, Argo CD 수동 Sync, ECR·Artifact Registry 이중 게시</td><td>이미지 생성과 배포 상태 반영의 책임 분리, 반영 직전 확인 지점</td></tr>
+    <tr><td>재해복구</td><td>GCP Warm Standby, Google Cloud DMS, Step Functions·Lambda</td><td>비용과 장애 후 준비할 작업량을 함께 고려, 단계별 실행 상태 추적</td></tr>
+    <tr><td>보안·백업</td><td>WAF, NetworkPolicy(작성), RDS 자동 백업 7일·수동 스냅샷, 장바구니 테이블 PITR</td><td>백업 준비와 실제 Restore 성공은 다른 단계</td></tr>
+    <tr><td>관측·경보</td><td>WhaTap Operator·Master·Node Agent·APM, CloudWatch 연동, Slack 알림</td><td>모니터링 운영 부담 축소와 APM 기반 원인 분석</td></tr>
+  </tbody>
+</table></div>
+<h3>인프라와 네트워크</h3>
+<p>Terraform·Terragrunt로 AWS 기반 자원을 정의하고 Terraform State를 S3에서 관리했습니다. 진입점과 앱·DB 영역을 구분했으며, EKS 관리 작업은 SSM → Bastion 경로로 수행했습니다. GCP에는 별도 VPC와 GKE, Cloud SQL 사설 연결을 준비했습니다.</p>
+<p>Terragrunt는 공통 Terraform 코드를 dev·stg·prod마다 복사하지 않고, 환경별 입력값과 State 경로를 나누기 위해 함께 사용했습니다. 각 환경의 terragrunt.hcl이 같은 Terraform 루트를 참조하고 inputs와 backend를 지정하는 구조입니다. 공통 구성을 고칠 때 환경마다 같은 코드를 따로 수정하는 부담을 줄이고, 환경마다 다른 State를 사용하도록 구분했습니다.</p>
+<p>AWS VPC는 진입(Public)·앱(App)·DB 구역마다 서브넷을 2개씩 두었습니다. GCP의 Cloud SQL은 공개 IP 없이 Private Services Access(PSA)로 연결했습니다. GKE와 관리 경로에서 DB를 인터넷에 노출하지 않고 사설 주소로 접근하기 위한 구성이며, Private Service Connect(PSC)와 비교한 뒤 PSA를 선택했습니다.</p>
+<p>EKS에 Argo CD를 처음 설치하는 작업은 GitHub Actions에서 SSM 명령을 Bastion으로 보내 실행했습니다. CI/CD 담당자가 설치를 다른 담당자에게 매번 요청하지 않고, 준비된 권한 안에서 직접 실행하고 결과까지 확인하기 위한 선택이었습니다.</p>
+<h3>Kubernetes 플랫폼</h3>
+<p>EKS 노드 그룹은 APP와 MGMT로 나눴습니다. 앱 요청 부하와 Argo CD·관리 도구가 같은 자원을 놓고 경쟁하는 정도를 줄이기 위한 구성이었습니다. 라벨과 taint·toleration으로 배치 대상을 정했고, 앱의 분산은 노드 기준, 관리 구성요소의 분산은 AZ 관련 라벨 기준으로 설정했습니다. 실제 관리 도구의 독립성은 DNS와 Metrics Server 같은 의존성까지 함께 확인해야 했습니다.</p>
+<p>APP 노드는 t3.large(10월 2일 최종 시험 4대), MGMT 노드는 t3.medium을 사용했고, 노드 그룹 크기는 코드에 최소 2대·최대 4대로 정의했습니다. GCP 복구 환경의 GKE는 서울 리전 단일 존의 n2d-standard-2 노드 풀로 구성했습니다.</p>
+<p>HPA는 앱의 Pod 수를, Cluster Autoscaler는 노드 용량을 조절하는 구성으로 사용했습니다. 확장 관련 날짜별 관측은 남았지만, 최종 100 VU 시험에서는 일부 앱 수를 고정했습니다. 그 시험만으로 목표 용량까지의 전체 자동 확장·축소를 입증하지 않았습니다.</p>
+<p>외부 요청은 AWS에서는 AWS Load Balancer Controller가 Kubernetes Ingress를 ALB에 연결해 받았고, GCP에서는 GCE Ingress와 UI Service의 NEG로 받았습니다. 두 클라우드 모두 진입점을 Kubernetes 선언으로 관리하고 각 클라우드의 관리형 로드밸런서와 연결한 구조입니다.</p>
+<h3>데이터와 사용자 상태</h3>
+<p><strong>데이터의 역할에 따라 저장과 복구 범위를 구분</strong></p>
+<p>완료 주문은 우선 보호할 데이터로, 세션·장바구니·진행 상태는 사용자 경험을 이어 주는 데이터로 구분했습니다. Catalog는 배포된 JSON을 다시 읽어 구성할 수 있어 재구성 가능한 데이터로 분류했습니다.</p>
+<p>저장소는 기존 Retail Store 앱의 구현을 활용하면서 데이터 성격에 맞춰 연결했습니다. Cart는 샘플 앱에 구현된 DynamoDB Provider를 활용했고, Orders는 완료 주문의 영속성·정합성과 GCP 복제 요구를 고려해 RDS PostgreSQL에 저장했습니다.</p>
+<p>AWS에서는 Pod 교체와 사용자 상태를 분리하려고 UI·Checkout 상태를 Valkey에, 장바구니를 DynamoDB에 뒀습니다. DR에서는 모든 저장소를 동시에 복제하는 범위까지 확장하지 않고 Orders DB 복제를 중심으로 진행했습니다. 이 선택으로 전환 후 재로그인과 장바구니·진행 상태 재구성이 필요한 상황이 남았고, 사용자 안내와 진행 중 주문 처리 기준을 후속 과제로 정리했습니다.</p>
+<p>UI·Checkout 상태 저장소는 Redis와 호환되면서 ElastiCache의 관리형 지원을 받을 수 있고, 오픈소스 라이선스·거버넌스를 고려해 Valkey를 사용했습니다. 노드 크기·Replica·Multi-AZ·장애 전환을 직접 지정하고 그 동작을 관찰하려고, 노드를 직접 구성하는 방식(Node-based)을 택했습니다.</p>
+<h3>저장소 접근과 접속정보</h3>
+<div class="table-scroll"><table>
+  <thead><tr><th>연결</th><th>사용한 보호·공급 방식</th><th>의미와 남은 범위</th></tr></thead>
+  <tbody>
+    <tr><td>Cart → DynamoDB</td><td>EKS Pod Identity 기반 IAM 권한</td><td>Cart Pod가 부여받은 권한으로 테이블에 접근</td></tr>
+    <tr><td>UI·Checkout → Valkey</td><td>네트워크 접근 경로</td><td>사용자 상태 저장소까지의 연결 경로 관리</td></tr>
+    <tr><td>Orders → RDS</td><td>DB 접속정보</td><td>Secrets Manager → ESO → Kubernetes Secret → 앱 입력으로 공급</td></tr>
+  </tbody>
+</table></div>
+<p>DB 접속정보를 Secrets Manager에 두고 ESO로 Kubernetes Secret에 동기화하는 방식은 과제 요구사항에 따른 구성이었습니다.</p>
+<p>ESO는 외부의 Secret을 Kubernetes Secret으로 동기화하는 도구입니다. Secret 객체의 갱신과 실행 중 앱이 새 접속정보를 사용하게 되는 시점은 별도로 확인해야 합니다. 당시에는 관리자 DB 계정을 사용했으며, 앱·복제·관리 전용 계정과 최소권한 분리는 일정상 진행하지 못했습니다.</p>
+<p>비밀번호 순환의 7일 설정은 시험용이었고, 최종 운영 목표는 앱이 사용하는 접속정보를 30일마다 전환하는 것이었습니다. 접속정보 갱신 뒤 재접속 성공은 확인했지만, 7일 주기로 자동 실행된 전체 이력은 확보하지 못했습니다. 교대 계정·승인 후 Blue/Green 전환은 이후 정리한 보완안이며, 실제 앱 배포는 Rolling Update였습니다.</p>
+<h3>배포: GitHub Actions와 Argo CD</h3>
+<p><strong>CI는 GitHub Actions, AWS 배포 관리는 Argo CD</strong></p>
 <p>CI는 코드 검사와 빌드·이미지 게시를, CD는 검토한 배포 설정을 실행 환경에 반영하는 과정을 담당하도록 나눴습니다. GitHub의 소스 변경과 Actions 실행을 연결하고, Argo CD에서는 배포할 설정과 실제 클러스터 상태를 비교했습니다. 당시 기록에 남은 핵심 이유는 이미지 생성과 배포 상태 반영의 책임 분리였습니다.</p>
 <div class="table-scroll"><table>
   <thead><tr><th>선택</th><th>프로젝트에서 맡긴 역할</th><th>회고에서 비교한 대안과 부담</th></tr></thead>
@@ -146,16 +188,14 @@
   </tbody>
 </table></div>
 <p>GitHub를 소스와 협업의 중심으로 사용한 프로젝트에서는 소스·빌드·배포 입력의 연결을 추적하는 방향이 적합했습니다. 다른 도구의 기능이 부족해서 탈락했다거나 Actions가 가장 저렴하다는 정량 비교 결과를 만든 것은 아닙니다.</p>
-<h3>배포 직전의 확인을 남긴 수동 Sync</h3>
+<p><strong>배포 직전의 확인을 남긴 수동 Sync</strong></p>
 <p>여러 서비스와 환경 설정을 함께 다뤘기 때문에, 운영 반영 전에 대상과 변경 내용을 사람이 확인하는 절차를 유지했습니다. AWS Argo CD에서는 변경 차이를 확인한 뒤 담당자가 수동 Sync로 반영했습니다. 변경을 감지하는 것과 실제 반영을 실행하는 것을 구분한 방식입니다.</p>
 <p>자동 Sync와 비교하면 담당자의 대기·누락 가능성이 남습니다. 반대로 이번 프로젝트에서는 반영 직전 대상 환경과 버전, 변경 내용을 확인하는 지점을 분명하게 둘 수 있었습니다. 운영 절차에 따른 승인은 사용했지만 모든 변경에 별도 두 사람 승인을 강제하는 플랫폼 설정까지 검증한 것은 아닙니다.</p>
-<h3>같은 이미지를 두 클라우드에 미리 공급</h3>
+<p><strong>같은 이미지를 두 클라우드에 미리 공급</strong></p>
 <p>AWS는 ECR, GCP는 Artifact Registry에서 이미지를 받을 수 있도록 한 번 빌드한 이미지를 양쪽에 게시했습니다. DR 시점에 애플리케이션을 다시 빌드하거나 AWS 쪽 저장소에서 옮기는 작업을 줄이고, 두 환경이 사용할 이미지의 내용을 대조하기 위한 구성입니다.</p>
 <p>태그와 함께 digest를 확인했습니다. digest는 이미지 내용을 식별하는 값으로, 같은 버전 이름이 붙었다는 사실보다 구체적으로 게시물을 대조할 수 있습니다. 다만 두 저장소의 게시 권한과 성공 여부를 함께 관리해야 하며, 한쪽 게시만 성공한 상태를 완성된 릴리스로 인계하지 않는 기준이 필요합니다.</p>
-<h3>데이터의 역할에 따라 저장과 복구 범위를 구분</h3>
-<p>완료 주문은 우선 보호할 데이터로, 세션·장바구니·진행 상태는 사용자 경험을 이어 주는 데이터로 구분했습니다. Catalog는 배포된 JSON을 다시 읽어 구성할 수 있어 재구성 가능한 데이터로 분류했습니다.</p>
-<p>AWS에서는 Pod 교체와 사용자 상태를 분리하려고 UI·Checkout 상태를 Valkey에, 장바구니를 DynamoDB에 뒀습니다. DR에서는 모든 저장소를 동시에 복제하는 범위까지 확장하지 않고 Orders DB 복제를 중심으로 진행했습니다. 이 선택으로 전환 후 재로그인과 장바구니·진행 상태 재구성이 필요한 상황이 남았고, 사용자 안내와 진행 중 주문 처리 기준을 후속 과제로 정리했습니다.</p>
-<h3>GCP는 최소 규모를 준비하는 Warm Standby</h3>
+<h3>재해복구: Warm Standby와 Google Cloud DMS</h3>
+<p><strong>GCP는 최소 규모를 준비하는 Warm Standby</strong></p>
 <p>Warm Standby는 복구에 필요한 앱과 DB를 작은 규모로 미리 기동해 두는 방식입니다. AWS를 주 환경으로 사용하면서 GCP에 최소 실행 환경과 주문 복제 경로를 준비한다는 방침을 정했습니다. 비용과 장애 후 준비할 작업량을 함께 고려한 선택이었습니다.</p>
 <div class="table-scroll"><table>
   <thead><tr><th>대안</th><th>복구 준비와 운영 부담에 대한 회고 판단</th></tr></thead>
@@ -167,31 +207,16 @@
   </tbody>
 </table></div>
 <p>실습 중에는 비용 관리를 위해 자원을 중지한 시점도 있었습니다. 최소 상시 기동이라는 최종 운영 방침과, 모든 실습 시점의 실제 기동 상태가 같았다는 의미는 구분했습니다. GCP 최소 용량으로 목표 최대 부하를 처리하는 시험은 남았습니다.</p>
-<h3>주문 복제에 Google Cloud DMS 사용</h3>
+<p><strong>주문 복제에 Google Cloud DMS 사용</strong></p>
 <p>RDS의 기존 주문을 옮긴 뒤 신규 변경을 계속 반영하고, 복제 상태와 지연을 확인한 후 Cloud SQL을 승격해야 했습니다. Application·Data 담당이 설명한 선정 이유는 초기 적재·CDC(변경분 복제)·지연 확인·승격을 관리형 작업 흐름으로 연결하고 DR 자동화와 연계하기 쉽다는 점이었습니다.</p>
 <p>PostgreSQL 논리복제를 사용하지 않은 것이 아니라, 논리복제를 기반으로 DMS를 사용했습니다. 직접 운영한다면 publication·subscription·replication slot과 초기 적재·상태 확인·전환을 팀이 연결해 관리해야 합니다. DMS를 사용해도 원본 DB 설정·권한·네트워크·쓰기 통제까지 자동으로 해결되지는 않습니다. 승격 후 복귀와 새 복제 대기 구성도 별도로 준비해야 합니다.</p>
-</section>
-
-<section id="build"><span class="section-num">05</span><h2>팀이 구축한 실행·보안·관측 기반</h2>
-<h3>인프라와 플랫폼</h3>
-<p>Terraform·Terragrunt로 AWS 기반 자원을 정의하고 Terraform State를 S3에서 관리했습니다. 진입점과 앱·DB 영역을 구분했으며, EKS 관리 접속은 SSM → Bastion → 비공개 EKS API 경로를 사용했습니다. GCP에는 별도 VPC와 GKE, Cloud SQL 사설 연결을 준비했습니다.</p>
-<p>EKS 노드 그룹은 APP와 MGMT로 나눴습니다. 앱 요청 부하와 Argo CD·관리 도구가 같은 자원을 놓고 경쟁하는 정도를 줄이기 위한 구성이었습니다. 라벨과 taint·toleration으로 배치 대상을 정했고, 앱의 분산은 노드 기준, 관리 구성요소의 분산은 AZ 관련 라벨 기준으로 설정했습니다. 실제 관리 도구의 독립성은 DNS와 Metrics Server 같은 의존성까지 함께 확인해야 했습니다.</p>
-<p>HPA는 앱의 Pod 수를, Cluster Autoscaler는 노드 용량을 조절하는 구성으로 사용했습니다. 확장 관련 날짜별 관측은 남았지만, 최종 100 VU 시험에서는 일부 앱 수를 고정했습니다. 그 시험만으로 목표 용량까지의 전체 자동 확장·축소를 입증하지 않았습니다.</p>
-<h3>저장소 접근과 접속정보</h3>
-<div class="table-scroll"><table>
-  <thead><tr><th>연결</th><th>사용한 보호·공급 방식</th><th>의미와 남은 범위</th></tr></thead>
-  <tbody>
-    <tr><td>Cart → DynamoDB</td><td>EKS Pod Identity 기반 IAM 권한</td><td>Cart Pod가 부여받은 권한으로 테이블에 접근</td></tr>
-    <tr><td>UI·Checkout → Valkey</td><td>네트워크 접근 경로</td><td>사용자 상태 저장소까지의 연결 경로 관리</td></tr>
-    <tr><td>Orders → RDS</td><td>DB 접속정보</td><td>Secrets Manager → ESO → Kubernetes Secret → 앱 입력으로 공급</td></tr>
-  </tbody>
-</table></div>
-<p>ESO는 외부의 Secret을 Kubernetes Secret으로 동기화하는 도구입니다. Secret 객체의 갱신과 실행 중 앱이 새 접속정보를 사용하게 되는 시점은 별도로 확인해야 합니다. 당시에는 관리자 DB 계정을 사용했으며, 앱·복제·관리 전용 계정과 최소권한 분리는 일정상 진행하지 못했습니다.</p>
-<p>비밀번호 순환의 7일 설정은 시험용이었고, 최종 운영 목표는 앱이 사용하는 접속정보를 30일마다 전환하는 것이었습니다. 접속정보 갱신 뒤 재접속 성공은 확인했지만, 7일 주기로 자동 실행된 전체 이력은 확보하지 못했습니다. 교대 계정·승인 후 Blue/Green 전환은 이후 정리한 보완안이며, 실제 앱 배포는 Rolling Update였습니다.</p>
+<p><strong>Step Functions와 Lambda로 나눈 전환 자동화</strong></p>
+<p>DR 전환은 한 번의 명령으로 끝나는 작업이 아니라 AWS 주문 앱 중지, DMS 상태·지연 확인, Cloud SQL 승격, GCP 준비 상태 확인, DNS 전환을 순서대로 수행해야 했습니다. Lambda는 개별 작업을 실행하고, Step Functions는 작업의 순서·대기·조건 분기·재시도·실패 처리와 실행 상태를 관리하도록 역할을 나눴습니다. 긴 절차를 하나의 스크립트에 모으지 않고, 어느 단계가 성공했고 어디서 멈췄는지 확인하기 위한 구성입니다.</p>
 <h3>보안과 백업 준비</h3>
 <p>Public ALB에 WAF를 연결하고 정상 구매 통과, 시험 요청 차단과 로그 기록을 확인했습니다. NetworkPolicy는 작성했지만 실제 적용·통신 시험은 하지 않았습니다. 작성된 정책과 실행 환경의 차단 상태를 구분했습니다.</p>
 <p>RDS 자동 백업 7일 보존은 코드에 정의했고, 수동 스냅샷 보관과 장바구니 테이블의 PITR 활성화도 확인했습니다. PITR은 지정한 과거 시점으로 데이터를 복구하는 기능입니다. AWS S3의 Terraform State 버전 관리도 활성화했습니다. 백업 준비와 실제 Restore 성공은 다른 단계이며, 최종프로젝트의 별도 복원 시험은 수행하지 않았습니다. RDS Multi-AZ 역시 일정상 적용하지 못했습니다.</p>
 <h3>구성요소별 관측과 경보</h3>
+<p>관측 도구는 모니터링 서버와 도구 조합을 직접 설치·운영하는 부담을 줄이고, APM 화면에서 애플리케이션 오류·응답 지연·SQL·서비스 호출을 Kubernetes 상태와 함께 분석하려고 WhaTap을 선택했습니다. ALB·RDS 같은 AWS 관리형 자원의 지표는 CloudWatch 연동으로 보완했습니다.</p>
 <div class="table-scroll"><table>
   <thead><tr><th>관측 구성요소</th><th>관찰하거나 관리한 범위</th></tr></thead>
   <tbody>
@@ -203,9 +228,10 @@
   </tbody>
 </table></div>
 <p>각 구성요소의 설치 위치와 역할을 구분했습니다. AWS 장애 알림을 Slack으로 받은 경험은 확인했으며, 정상 복구 알림의 수신 검증은 별도로 남았습니다. 또한 가상 이벤트로 시험한 DR 승인 흐름을 실제 장애 감지부터 전환까지의 전체 통합 시험으로 합치지 않았습니다.</p>
+<p>GCP에서는 Cloud Monitoring과 WhaTap으로 대시보드를 확인했지만, 장애 알림은 구성하지 않았습니다.</p>
 </section>
 
-<section id="cicd"><span class="section-num">06</span><h2>CI/CD 구현과 실제 배포 사례</h2>
+<section id="cicd"><span class="section-num">05</span><h2>CI/CD 구현과 실제 배포 사례</h2>
 <h3>검사·빌드·게시와 운영 반영의 경계</h3>
 <p>서비스별 변경과 버전 입력을 기준으로 GitHub Actions에서 검사·빌드·이미지 게시를 수행했습니다. GitOps 저장소에서는 환경별 설정과 배포할 버전을 관리하고 Helm 렌더 결과를 검사했습니다. Helm 렌더는 입력값을 실제 Kubernetes 배포 설정으로 펼쳐 확인하는 과정입니다.</p>
 <p>namespace·Secret 참조·Service 연결 등 각 담당 영역이 만나는 지점을 검사했습니다. 정적 검사 결과는 설정의 일관성을 확인하는 근거로 사용하고, 실제 클러스터 반영과 기능 동작은 배포 이후에 확인했습니다.</p>
@@ -234,7 +260,7 @@
 <p class="sources">관련 기록: <a href="https://app.notion.com/p/3eded08c4f83816c8c16ccc3144b736d" target="_blank" rel="noopener">최종 CI·배포 확인</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-gitops" target="_blank" rel="noopener">배포 설정 저장소</a></p>
 </section>
 
-<section id="dr"><span class="section-num">07</span><h2>GCP 재해복구 구현과 전환 과정</h2>
+<section id="dr"><span class="section-num">06</span><h2>GCP 재해복구 구현과 전환 과정</h2>
 <h3>복구 환경 준비와 승인 경로</h3>
 <p>GKE에 서비스를 배포하고 Cloud SQL과 연결했으며, Cloud DMS를 이용한 RDS 주문 데이터 복제와 GCP DR PoC를 진행했습니다. 데이터 복제 구성 중 DMS 접속정보 갱신 등은 Application·Data 담당과 협업했습니다.</p>
 <p>전환은 사람이 장애 영향과 복구 방향을 판단한 뒤 승인하도록 구성했습니다. Slack의 승인·거절 분기를 두고, 승인되면 Step Functions가 작업 순서를 관리하고 Lambda가 개별 작업을 실행했습니다. 9월 16일에는 가상 장애 이벤트로 알림·승인·거절 흐름을 시험했고, 9월 23일에는 승인 이후 실제 GCP 연결 전환을 수행했습니다.</p>
@@ -272,7 +298,7 @@
 <p class="sources">관련 기록: <a href="https://app.notion.com/p/3eded08c4f8381eaad1fd90f7a60f3e1" target="_blank" rel="noopener">DR 상세·최종 기록</a></p>
 </section>
 
-<section id="troubleshooting"><span class="section-num">08</span><h2>구현 과정에서 해결한 문제</h2>
+<section id="troubleshooting"><span class="section-num">07</span><h2>구현 과정에서 해결한 문제</h2>
 <h3>배포 이름과 실제 리소스 연결의 불일치</h3>
 <p>GitOps의 Application·releaseName과 실제 설치된 Helm release 이름이 달랐습니다. 배포 이름의 차이가 Deployment selector와 Service의 대상 선택, 기존 리소스의 관리 관계에 영향을 줄 수 있어 관련 설정을 함께 확인했습니다.</p>
 <p>이름을 retail-store로 맞추고 후속 배포 기록과 연결했습니다. namespace만 맞추는 데서 끝내지 않고, 앱을 생성하는 설정과 요청을 받을 Pod를 선택하는 설정이 함께 일치해야 한다는 점을 확인한 사례입니다.</p>
@@ -292,7 +318,7 @@
 <p>이 사례는 연결을 검사하는 코드도 일시적인 API 실패와 환경 변경을 고려해야 한다는 점을 보여줍니다. 재시도 횟수·최대 대기시간·중복 실행·단계별 중단 조건 전체를 시험한 것으로 확대하지 않고, 후속 검증 항목으로 남겼습니다. 세부 수정 전체를 개인 단독 수행으로 합산하지 않는 팀 DR 문제 해결 사례입니다.</p>
 </section>
 
-<section id="validation"><span class="section-num">09</span><h2>시험 조건과 검증 결과</h2>
+<section id="validation"><span class="section-num">08</span><h2>시험 조건과 검증 결과</h2>
 <h3>최종 혼합 부하 시험의 조건</h3>
 <p>2026년 10월 2일 k6로 실제 ALB를 경유해 구매 흐름을 시험했습니다. VU는 같은 시간에 시나리오를 수행하는 가상 사용자 수입니다. 64/30/6은 피크 구간의 가상 사용자 배정이며, HTTP 요청 비율이나 실제 고객 전환율이 아닙니다.</p>
 <div class="table-scroll"><table>
@@ -346,7 +372,7 @@
 <p>9월 23일의 200.601초는 전환 자동화 시작부터 첫 실제 GCP 연결까지입니다. 두 시험은 시작점·종료점·조건이 달라 단순한 단축률로 비교하지 않았습니다. 정상 복제 표본, 실제 접속 전환, 전체 업무 복구와 장애 경계의 데이터 손실은 각각의 확인 항목으로 유지했습니다.</p>
 </section>
 
-<section id="reflection"><span class="section-num">10</span><h2>성과와 구체적인 개선 계획</h2>
+<section id="reflection"><span class="section-num">09</span><h2>성과와 구체적인 개선 계획</h2>
 <h3>프로젝트에서 만든 결과</h3>
 <p>AWS에서 다섯 서비스의 구매 흐름을 연결하고, 사용자 상태의 외부 저장과 주문 데이터의 GCP 복제 경로를 구성했습니다. CI에서 이미지를 생성해 두 클라우드에 게시하고, AWS에서는 승인 후 Argo CD 수동 Sync로 반영하는 흐름을 운영했습니다. GCP 서비스 배포와 승인 이후의 실제 연결 전환, 주문 확인까지 시험했습니다.</p>
 <p>개인적으로는 기술적 리딩과 CI/CD·DR PoC를 맡으며 각 담당자의 결과물이 실제 배포와 복구 단계에서 맞물리는지를 확인했습니다. 배포 이름과 선택자, 관측 도구의 배치 설정, 관리 도구의 공통 서비스 의존성처럼 여러 영역에 걸친 문제를 다뤘습니다.</p>
