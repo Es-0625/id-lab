@@ -65,7 +65,6 @@
   </tbody>
 </table></div>
 <p>RPO는 허용 가능한 데이터 손실의 시간 범위, RTO는 장애 발생부터 업무가 복구될 때까지의 목표 시간입니다. 목표와 특정 시험에서 관측한 시간은 구분했습니다. 9월 11일 수동 전환 시험의 당시 목표는 30분이었으며, 이후 확정한 120분 목표로 그 시험의 판정을 바꾸지 않았습니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/340ed08c4f83831d8e7701a5b3b2872d" target="_blank" rel="noopener">프로젝트 개요·요구사항</a></p>
 </section>
 
 <section id="team"><span class="section-num">02</span><h2>책임 영역과 기술적 리딩</h2>
@@ -86,7 +85,6 @@
 <p>관측 담당자가 어려움을 겪을 때에는 주문 한 건이 어떤 서비스를 거쳐 저장되는지부터 살펴보는 방안을 논의했습니다. UI만 관찰하는 범위에서 DNS·ALB·EKS·데이터 저장소와의 연결까지 시야를 넓히고, 고객이 주문을 완료하는 흐름을 바탕으로 부하 시험 방향을 제안했습니다. 이 경험은 담당 기술을 개별적으로 설명하는 것과 사용자 경험 전체를 기준으로 검증하는 것의 차이를 보여줬습니다.</p>
 <p>CI/CD에서는 애플리케이션 담당과 빌드·환경변수 조건을, 플랫폼 담당과 namespace·ServiceAccount·배포 위치를, 관측 담당과 배포 후 확인 지점을 함께 다뤘습니다. DR에서는 이미지·설정·복제 데이터·접속 전환이 같은 복구 시나리오에 맞는지를 확인했습니다.</p>
 <p>이 문서의 인프라·앱·관측 구성과 종합 시험은 팀의 결과입니다. 개인 수행은 CI/CD와 GCP 배포·DR PoC, 담당 간 연결 검토와 조율을 중심으로 설명합니다. DB 복제 접속정보 갱신 등 다른 담당자의 작업은 공동 작업 범위로 남겼습니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/f53ed08c4f83839ba2d101f755eaeb19" target="_blank" rel="noopener">역할·협업 기준</a> · <a href="https://app.notion.com/p/0f7ed08c4f8382ceb978819e3051b646" target="_blank" rel="noopener">개인 CI/CD 기록</a></p>
 </section>
 
 <section id="architecture"><span class="section-num">03</span><h2>서비스 구성과 전체 흐름</h2>
@@ -133,7 +131,7 @@
   </tbody>
 </table></div>
 <p>이 구분으로 소스 변경, 기반 자원 변경, 애플리케이션 배포 설정 변경을 각각 확인할 수 있게 했습니다. GCP에는 직접 서비스를 배포해 실행 상태를 확인했으며, AWS Argo CD 운영 성과를 GCP의 동일한 배포 자동화 성과로 확대하지 않았습니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/cc8ed08c4f83839e90b201b45b27a407" target="_blank" rel="noopener">아키텍처 설계서</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-app" target="_blank" rel="noopener">App 저장소</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra" target="_blank" rel="noopener">Infra 저장소</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-gitops" target="_blank" rel="noopener">GitOps 저장소</a></p>
+<p class="sources">관련 기록: <a href="https://github.com/AWSome-BIT-Bespin/retail-store-app" target="_blank" rel="noopener">App 저장소</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra" target="_blank" rel="noopener">Infra 저장소</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-gitops" target="_blank" rel="noopener">GitOps 저장소</a></p>
 </section>
 
 <section id="decisions"><span class="section-num">04</span><h2>주요 설계 결정과 선택 이유</h2>
@@ -172,7 +170,6 @@
 <h3>주문 복제에 Google Cloud DMS 사용</h3>
 <p>RDS의 기존 주문을 옮긴 뒤 신규 변경을 계속 반영하고, 복제 상태와 지연을 확인한 후 Cloud SQL을 승격해야 했습니다. Application·Data 담당이 설명한 선정 이유는 초기 적재·CDC(변경분 복제)·지연 확인·승격을 관리형 작업 흐름으로 연결하고 DR 자동화와 연계하기 쉽다는 점이었습니다.</p>
 <p>PostgreSQL 논리복제를 사용하지 않은 것이 아니라, 논리복제를 기반으로 DMS를 사용했습니다. 직접 운영한다면 publication·subscription·replication slot과 초기 적재·상태 확인·전환을 팀이 연결해 관리해야 합니다. DMS를 사용해도 원본 DB 설정·권한·네트워크·쓰기 통제까지 자동으로 해결되지는 않습니다. 승격 후 복귀와 새 복제 대기 구성도 별도로 준비해야 합니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/367ed08c4f838290809d01db6e7406c6" target="_blank" rel="noopener">18개 기술 선정·설계 결정 기록</a></p>
 </section>
 
 <section id="build"><span class="section-num">05</span><h2>팀이 구축한 실행·보안·관측 기반</h2>
@@ -206,7 +203,6 @@
   </tbody>
 </table></div>
 <p>각 구성요소의 설치 위치와 역할을 구분했습니다. AWS 장애 알림을 Slack으로 받은 경험은 확인했으며, 정상 복구 알림의 수신 검증은 별도로 남았습니다. 또한 가상 이벤트로 시험한 DR 승인 흐름을 실제 장애 감지부터 전환까지의 전체 통합 시험으로 합치지 않았습니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/500ed08c4f8383a08e20013a68e59862" target="_blank" rel="noopener">구축 설계</a> · <a href="https://app.notion.com/p/fc7ed08c4f838201af9c8167c65d658f" target="_blank" rel="noopener">보안</a> · <a href="https://app.notion.com/p/a90ed08c4f8383d1a9c70142aea1783f" target="_blank" rel="noopener">프로젝트 시험 기록</a></p>
 </section>
 
 <section id="cicd"><span class="section-num">06</span><h2>CI/CD 구현과 실제 배포 사례</h2>
@@ -235,7 +231,7 @@
 <h3>운영 반영 방식</h3>
 <p>이미지 게시 이후 GitOps의 배포 입력을 변경하고 담당자가 수동 Sync했습니다. 실제 앱은 기존 Pod를 차례로 교체하는 Rolling Update 방식으로 배포했습니다. 수동 Sync는 새 Pod에 요청이 전달되는 조건 자체를 대신하지 않으므로, Pod 준비 상태와 실제 기능 응답도 함께 확인했습니다.</p>
 <p>배포 실패 시 사용할 이전 이미지·설정 버전을 식별하고, 반영 후에는 변경 대상·실행 이미지·앱 동작을 함께 기록하는 방식으로 운영 절차를 정리했습니다. 모든 버전과 실패 유형에 대한 롤백 시험 완료를 의미하는 것은 아닙니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/0f7ed08c4f8382ceb978819e3051b646" target="_blank" rel="noopener">CI/CD 작업 기록</a> · <a href="https://app.notion.com/p/3eded08c4f83816c8c16ccc3144b736d" target="_blank" rel="noopener">최종 CI·배포 확인</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-gitops" target="_blank" rel="noopener">배포 설정 저장소</a></p>
+<p class="sources">관련 기록: <a href="https://app.notion.com/p/3eded08c4f83816c8c16ccc3144b736d" target="_blank" rel="noopener">최종 CI·배포 확인</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-gitops" target="_blank" rel="noopener">배포 설정 저장소</a></p>
 </section>
 
 <section id="dr"><span class="section-num">07</span><h2>GCP 재해복구 구현과 전환 과정</h2>
@@ -273,7 +269,7 @@
 <p>완료 주문을 이어받아도 AWS의 로그인 세션·장바구니·Checkout 진행 상태가 그대로 복구되지는 않습니다. 재로그인과 장바구니 재구성, 진행 중이던 주문의 저장 여부를 먼저 확인하는 안내가 필요하지만 당시 별도 안내는 준비하지 못했습니다.</p>
 <p>GCP에서 신규 주문이 생긴 뒤 AWS로 돌아가려면 GCP의 변경 데이터를 반영하고 다시 쓰기 주체를 전환해야 합니다. DNS를 AWS로 되돌리는 시험과 신규 주문 데이터까지 포함한 전체 Failback, 즉 원래 환경으로의 업무 복귀는 구분했습니다. 전체 Failback은 후속 과제입니다.</p>
 <p>또한 복구 환경이 GCP에 있어도 승인·자동화 도구와 일부 관리 경로는 AWS에 의존합니다. AWS 관리 API까지 사용할 수 없는 장애에 대비한 독립 실행 경로는 추가 설계·시험 대상으로 남았습니다. 프로젝트의 전환 PoC 범위와 광범위 리전 장애에서 모든 제어 경로가 유지된다는 보장은 분리했습니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/3eded08c4f8381eaad1fd90f7a60f3e1" target="_blank" rel="noopener">DR 상세·최종 기록</a> · <a href="https://app.notion.com/p/a90ed08c4f8383d1a9c70142aea1783f" target="_blank" rel="noopener">날짜별 전환·업무 확인 기록</a></p>
+<p class="sources">관련 기록: <a href="https://app.notion.com/p/3eded08c4f8381eaad1fd90f7a60f3e1" target="_blank" rel="noopener">DR 상세·최종 기록</a></p>
 </section>
 
 <section id="troubleshooting"><span class="section-num">08</span><h2>구현 과정에서 해결한 문제</h2>
@@ -290,12 +286,10 @@
 <p>Argo CD를 MGMT로 옮긴 뒤에도 CoreDNS·Metrics Server의 기존 배치 조건 때문에 APP 노드에 대한 의존성이 남았습니다. 관리 도구의 Pod가 다른 노드에 있다는 사실만으로 관리 기능 전체가 독립하는 것은 아니었습니다.</p>
 <p>9월 29일 기존 Argo CD 배치 변경에서는 7개 Pod Ready와 내부 health 200을 확인했습니다. DNS·지표·인증·저장소 연결까지 포함한 의존성 점검과 새 환경 최초 설치 재현은 추가 과제로 구분했습니다.</p>
 <p>이 경험으로 노드 배치도를 볼 때 개별 Pod의 위치와, 그 Pod가 사용하는 공통 서비스의 위치를 함께 확인해야 한다는 기준을 갖게 됐습니다.</p>
-<p class="sources">근거: <a href="https://app.notion.com/p/0f7ed08c4f8382ceb978819e3051b646" target="_blank" rel="noopener">CI/CD·설치 기록</a> · <a href="https://app.notion.com/p/cc8ed08c4f83839e90b201b45b27a407" target="_blank" rel="noopener">아키텍처의 관리 경로·위험 기록</a></p>
 <h3>DR 연결 검사 timeout과 과거 대상 주소</h3>
 <p>팀의 DR 시험에서는 GKE API ReadTimeout으로 DB 연결 검사 단계가 실패했고, 실제 접속 대상 검사에 과거 IP가 남아 있는 문제도 확인했습니다.</p>
 <p>당시 보강 기록에는 Step Functions의 연결 검사에 Retry·Catch를 추가해 재시도 이후 기존 확인 흐름으로 돌아가도록 한 변경과, 고정 IP를 환경변수로 분리한 변경이 남아 있습니다. 이후 9월 23일 실제 전환에서 GCP 연결과 완료 알림을 확인했습니다.</p>
 <p>이 사례는 연결을 검사하는 코드도 일시적인 API 실패와 환경 변경을 고려해야 한다는 점을 보여줍니다. 재시도 횟수·최대 대기시간·중복 실행·단계별 중단 조건 전체를 시험한 것으로 확대하지 않고, 후속 검증 항목으로 남겼습니다. 세부 수정 전체를 개인 단독 수행으로 합산하지 않는 팀 DR 문제 해결 사례입니다.</p>
-<p class="sources">근거: <a href="https://app.notion.com/p/a90ed08c4f8383d1a9c70142aea1783f" target="_blank" rel="noopener">프로젝트 기록 — DR 연결 검사 보강</a></p>
 </section>
 
 <section id="validation"><span class="section-num">09</span><h2>시험 조건과 검증 결과</h2>
@@ -350,7 +344,6 @@
 <h3>날짜와 측정 구간을 나눠 남긴 DR 결과</h3>
 <p>9월 11일에는 Cutover 시작부터 로그인·장바구니·Checkout·데모 주문 흐름 복구까지 36분 41초가 걸렸습니다. 당시 30분 목표는 충족하지 못했고, 대상 DB 접속과 세션 설정 문제를 수정해 업무를 복구했습니다.</p>
 <p>9월 23일의 200.601초는 전환 자동화 시작부터 첫 실제 GCP 연결까지입니다. 두 시험은 시작점·종료점·조건이 달라 단순한 단축률로 비교하지 않았습니다. 정상 복제 표본, 실제 접속 전환, 전체 업무 복구와 장애 경계의 데이터 손실은 각각의 확인 항목으로 유지했습니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/400ed08c4f8381c9a1abc4b3b8af920d" target="_blank" rel="noopener">최종 부하·SQL 진단 보고서</a> · <a href="https://app.notion.com/p/a90ed08c4f8383d1a9c70142aea1783f" target="_blank" rel="noopener">전체 시험·문제 기록</a> · <a href="https://docs.google.com/presentation/d/1zmSWkMPrkpSHrEGMydPuotlb2uhMqNKrOXr73cyc888/edit" target="_blank" rel="noopener">최종 발표자료</a></p>
 </section>
 
 <section id="reflection"><span class="section-num">10</span><h2>성과와 구체적인 개선 계획</h2>
@@ -390,7 +383,6 @@
 </table></div>
 <p>접속정보 교대와 Blue/Green 전환은 보완 설계이며, 당시의 Rolling Update 배포 기록과 구분합니다. 시험 원본은 기존 팀 Drive의 실행별 폴더에 보관하고, Notion에는 조건·판정·링크를 남깁니다. 반복 훈련이 정착되면 자동 수집·업로드를 추가하는 방향입니다.</p>
 <p>이 경험을 다음 프로젝트에서는 초기 준비 단계부터 적용하려고 합니다. 각 담당자가 제공할 입력과 결과물, 합류 시점, 성공 조건을 먼저 맞추고, 실행 결과가 사용자 기능과 운영 판단으로 이어지는지까지 확인하겠습니다.</p>
-<p class="sources">관련 기록: <a href="https://app.notion.com/p/85aed08c4f838382a97101e8c516c4d7" target="_blank" rel="noopener">설계 제안·구체적인 개선 계획</a> · <a href="https://app.notion.com/p/340ed08c4f83831d8e7701a5b3b2872d" target="_blank" rel="noopener">프로젝트 문서 전체</a></p>
 </section>
 
 <div class="next"><span>다른 프로젝트 기록</span><a href="petclinic.html">AWSome · AWS 기반 PetClinic 서비스 구축과 운영 검증</a></div>
