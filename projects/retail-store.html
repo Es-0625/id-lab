@@ -87,21 +87,87 @@
 </section>
 
 <section id="architecture"><span class="section-num">03</span><h2>서비스 구성과 전체 흐름</h2>
-<div class="architecture"><pre>사용자 → Route 53 (운영 주소)
-
-[평시] AWS 서울 · 주 운영
-  Public ALB · WAF → EKS APP 노드 (5개 서비스)
-  EKS MGMT 노드 → Argo CD · 관리 도구
-  저장소 → Valkey · DynamoDB · RDS PostgreSQL
-        │
-        │ Google Cloud DMS · 완료 주문 복제
-        ▼
-[DR 승인 후] GCP 서울 · 복구 환경
-  외부 LB → GKE (5개 서비스)
-  저장소 → 클러스터 내부 Redis · Cloud SQL PostgreSQL
-
-배포: App 저장소 → GitHub Actions → ECR · Artifact Registry
-      → GitOps 배포 입력 → AWS Argo CD 수동 Sync</pre></div>
+<figure class="diagram fg"><div class="fg-scroll"><svg viewBox="0 0 900 510" role="img" aria-labelledby="fg-paths-t fg-paths-d" xmlns="http://www.w3.org/2000/svg"><title id="fg-paths-t">평시 요청·주문 복제·DR 전환 경로</title><desc id="fg-paths-d">사용자는 Route 53에서 주소를 조회해 AWS ALB로 접속하고, EKS의 서비스가 Valkey·DynamoDB·RDS를 사용한다. RDS의 주문 변경분은 AWS–GCP VPN을 지나 Cloud DMS로 Cloud SQL에 복제된다. DR 승인 후에는 같은 주소로 GCP 외부 LB와 GKE에 접속한다.</desc><defs><marker id="fg-paths-a-req" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-req"/></marker><marker id="fg-paths-a-ops" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-ops"/></marker><marker id="fg-paths-a-dep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-dep"/></marker><marker id="fg-paths-a-rep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-rep"/></marker><marker id="fg-paths-a-gry" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-gry"/></marker></defs>
+<path d="M20 14 L48 14" class="ln c-req"/>
+<text x="54" y="18" class="s">사용자 요청</text>
+<path d="M150 14 L178 14" class="ln c-gry"/>
+<text x="184" y="18" class="s">서비스 → 저장소</text>
+<path d="M310 14 L338 14" class="ln c-rep"/>
+<text x="344" y="18" class="s">주문 복제</text>
+<path d="M430 14 L458 14" class="ln c-rep dash"/>
+<text x="464" y="18" class="s">DR 승인 후 전환</text>
+<rect x="36" y="40" width="150" height="44" rx="8" class="box"/>
+<text x="111" y="57" text-anchor="middle" class="b">Route 53</text>
+<text x="111" y="76" text-anchor="middle" class="s">운영 주소 · Failover</text>
+<rect x="246" y="40" width="88" height="44" rx="8" class="box"/>
+<text x="290" y="66.5" text-anchor="middle" class="b">사용자</text>
+<path d="M246 62 L186 62" class="ln c-gry" marker-end="url(#fg-paths-a-gry)"/>
+<text x="216" y="54" text-anchor="middle" class="s">주소 조회</text>
+<rect x="20" y="118" width="540" height="360" rx="14" class="zone"/>
+<text x="36" y="138" class="h">AWS 서울 · 주 운영</text>
+<rect x="36" y="150" width="508" height="56" rx="8" class="z-pub"/>
+<text x="48" y="168" class="s">Public 서브넷</text>
+<rect x="200" y="158" width="180" height="40" rx="8" class="box"/>
+<text x="290" y="182.5" text-anchor="middle" class="b">ALB · WAF · HTTPS</text>
+<rect x="36" y="216" width="508" height="116" rx="8" class="z-app"/>
+<text x="48" y="232" class="s">App 서브넷 · EKS</text>
+<rect x="48" y="240" width="324" height="82" rx="8" class="box"/>
+<text x="60" y="260" class="b">APP 노드 그룹</text>
+<rect x="60" y="278" width="32" height="24" rx="5" class="chip-app"/>
+<text x="76" y="294" text-anchor="middle" class="s">UI</text>
+<rect x="96" y="278" width="66" height="24" rx="5" class="chip-app"/>
+<text x="129" y="294" text-anchor="middle" class="s">Catalog</text>
+<rect x="166" y="278" width="46" height="24" rx="5" class="chip-app"/>
+<text x="189" y="294" text-anchor="middle" class="s">Cart</text>
+<rect x="216" y="278" width="78" height="24" rx="5" class="chip-app"/>
+<text x="255" y="294" text-anchor="middle" class="s">Checkout</text>
+<rect x="298" y="278" width="62" height="24" rx="5" class="chip-app"/>
+<text x="329" y="294" text-anchor="middle" class="s">Orders</text>
+<rect x="386" y="240" width="152" height="82" rx="8" class="box"/>
+<text x="398" y="260" class="b">MGMT 노드 그룹</text>
+<text x="398" y="282" class="s">Argo CD · 관리 도구</text>
+<text x="398" y="302" class="s">WhaTap Master</text>
+<rect x="36" y="342" width="300" height="124" rx="8" class="z-db"/>
+<text x="48" y="358" class="s">DB 서브넷</text>
+<rect x="100" y="366" width="190" height="54" rx="8" class="box"/>
+<text x="195" y="388" text-anchor="middle" class="b">RDS PostgreSQL</text>
+<text x="195" y="407" text-anchor="middle" class="s">회원·완료 주문</text>
+<text x="380" y="356" class="s">관리형 저장소</text>
+<rect x="380" y="364" width="164" height="48" rx="8" class="box"/>
+<text x="462" y="383" text-anchor="middle" class="b">ElastiCache Valkey</text>
+<text x="462" y="402" text-anchor="middle" class="s">세션·Checkout 상태</text>
+<rect x="380" y="420" width="164" height="46" rx="8" class="box"/>
+<text x="462" y="438" text-anchor="middle" class="b">DynamoDB</text>
+<text x="462" y="457" text-anchor="middle" class="s">장바구니</text>
+<path d="M290 84 L290 158" class="ln c-req" marker-end="url(#fg-paths-a-req)"/>
+<text x="298" y="108" class="s f-req">HTTPS 요청</text>
+<path d="M290 198 L290 240" class="ln c-req" marker-end="url(#fg-paths-a-req)"/>
+<text x="298" y="229" class="s f-req">Ingress</text>
+<path d="M195 322 L195 366" class="ln c-gry" marker-end="url(#fg-paths-a-gry)"/>
+<path d="M360 322 L360 388 L380 388" class="ln c-gry" marker-end="url(#fg-paths-a-gry)"/>
+<path d="M346 322 L346 443 L380 443" class="ln c-gry" marker-end="url(#fg-paths-a-gry)"/>
+<rect x="600" y="118" width="280" height="360" rx="14" class="zone"/>
+<text x="616" y="138" class="h">GCP 서울 · 복구 환경</text>
+<rect x="700" y="158" width="160" height="40" rx="8" class="box"/>
+<text x="780" y="182.5" text-anchor="middle" class="b">외부 LB</text>
+<rect x="612" y="240" width="256" height="82" rx="8" class="box"/>
+<text x="624" y="260" class="b">GKE · 5개 서비스</text>
+<text x="624" y="281" class="s">최소 규모로 대기(Warm Standby)</text>
+<text x="624" y="301" class="s">Cart는 앱 메모리, 상태는 내부 Redis</text>
+<rect x="612" y="364" width="112" height="48" rx="8" class="box"/>
+<text x="668" y="383" text-anchor="middle" class="b">Cloud DMS</text>
+<text x="668" y="402" text-anchor="middle" class="s">초기 적재·CDC</text>
+<rect x="748" y="364" width="120" height="48" rx="8" class="box"/>
+<text x="808" y="383" text-anchor="middle" class="b">Cloud SQL</text>
+<text x="808" y="402" text-anchor="middle" class="s">승격 후 주문 쓰기</text>
+<path d="M724 388 L748 388" class="ln c-rep" marker-end="url(#fg-paths-a-rep)"/>
+<path d="M808 322 L808 364" class="ln c-gry" marker-end="url(#fg-paths-a-gry)"/>
+<path d="M780 198 L780 240" class="ln c-rep dash" marker-end="url(#fg-paths-a-rep)"/>
+<path d="M334 62 L780 62 L780 158" class="ln c-rep dash" marker-end="url(#fg-paths-a-rep)"/>
+<text x="557" y="54" text-anchor="middle" class="s f-rep">DR 승인 후 같은 주소로 GCP 접속</text>
+<path d="M240 420 L240 494 L668 494 L668 412" class="ln c-rep" marker-end="url(#fg-paths-a-rep)"/>
+<text x="452" y="488" text-anchor="middle" class="s f-rep">AWS–GCP VPN · 주문 변경분 복제</text>
+</svg></div><figcaption>그림 1. 평시 요청, 주문 복제, DR 승인 후 요청이 지나는 경로입니다. 프로젝트 기록과 Infra 코드를 바탕으로 다시 그린 구성도이며, 전환 실행 순서는 06절에 있습니다.</figcaption></figure>
 <h3>다섯 서비스와 데이터 저장 위치</h3>
 <div class="table-scroll"><table>
   <thead><tr><th>서비스</th><th>역할</th><th>AWS 저장소</th><th>GCP 복구 환경</th></tr></thead>
@@ -121,6 +187,58 @@
 <p>Google Cloud DMS는 기존 데이터를 먼저 적재하고 이후 변경분을 복제하는 경로로 사용했습니다. 복제 중인 상태와 Cloud SQL 승격이 완료된 상태는 구분했습니다. 승격 후의 복구 DB를 이전과 같은 복제 대기 상태로 간주하지 않았습니다.</p>
 <h3>이미지 공급과 배포</h3>
 <p>애플리케이션 소스 → GitHub Actions 검사·빌드 → ECR·Artifact Registry 게시 → GitOps 배포 입력 검토 → AWS Argo CD 수동 Sync → 실행 상태·업무 동작 확인 순서로 연결했습니다.</p>
+<figure class="diagram fg"><div class="fg-scroll"><svg viewBox="0 0 900 310" role="img" aria-labelledby="fg-deploy-t fg-deploy-d" xmlns="http://www.w3.org/2000/svg"><title id="fg-deploy-t">이미지 공급과 배포 흐름</title><desc id="fg-deploy-d">App 저장소의 소스를 GitHub Actions가 검사·빌드해 ECR과 Artifact Registry에 같은 이미지를 게시한다. AWS는 GitOps 저장소의 배포 입력을 검토한 뒤 Argo CD 수동 Sync로 EKS에 반영하고, GCP는 GKE에 직접 배포한다. 이후 실행 이미지와 화면·주문 기능을 확인한다.</desc><defs><marker id="fg-deploy-a-req" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-req"/></marker><marker id="fg-deploy-a-ops" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-ops"/></marker><marker id="fg-deploy-a-dep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-dep"/></marker><marker id="fg-deploy-a-rep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-rep"/></marker><marker id="fg-deploy-a-gry" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-gry"/></marker></defs>
+<path d="M20 14 L48 14" class="ln c-dep"/>
+<text x="54" y="18" class="s">AWS 배포</text>
+<path d="M140 14 L168 14" class="ln c-dep dash"/>
+<text x="174" y="18" class="s">GCP 직접 배포</text>
+<path d="M290 14 L318 14" class="ln c-gry"/>
+<text x="324" y="18" class="s">실행 확인</text>
+<rect x="400" y="6" width="22" height="14" rx="4" class="tag"/>
+<text x="428" y="18" class="s">사람이 확인한 지점</text>
+<rect x="20" y="48" width="130" height="52" rx="8" class="box"/>
+<text x="85" y="69" text-anchor="middle" class="b">App 저장소</text>
+<text x="85" y="88" text-anchor="middle" class="s">서비스 소스·버전</text>
+<rect x="186" y="48" width="150" height="52" rx="8" class="box"/>
+<text x="261" y="69" text-anchor="middle" class="b">GitHub Actions</text>
+<text x="261" y="88" text-anchor="middle" class="s">검사·빌드·게시</text>
+<rect x="372" y="48" width="160" height="52" rx="8" class="box"/>
+<text x="452" y="69" text-anchor="middle" class="b">ECR</text>
+<text x="452" y="88" text-anchor="middle" class="s">AWS용 이미지</text>
+<rect x="568" y="48" width="150" height="52" rx="8" class="box"/>
+<text x="643" y="69" text-anchor="middle" class="b">GitOps 저장소</text>
+<text x="643" y="88" text-anchor="middle" class="s">배포 버전·values</text>
+<rect x="754" y="48" width="136" height="52" rx="8" class="box"/>
+<text x="822" y="69" text-anchor="middle" class="b">Argo CD</text>
+<text x="822" y="88" text-anchor="middle" class="s">AWS MGMT 노드</text>
+<rect x="372" y="150" width="160" height="52" rx="8" class="box"/>
+<text x="452" y="171" text-anchor="middle" class="b">Artifact Registry</text>
+<text x="452" y="190" text-anchor="middle" class="s">GCP용 같은 이미지</text>
+<rect x="568" y="150" width="150" height="52" rx="8" class="box"/>
+<text x="643" y="171" text-anchor="middle" class="b">GKE</text>
+<text x="643" y="190" text-anchor="middle" class="s">직접 배포</text>
+<rect x="754" y="150" width="136" height="52" rx="8" class="box"/>
+<text x="822" y="171" text-anchor="middle" class="b">EKS APP 노드</text>
+<text x="822" y="190" text-anchor="middle" class="s">Rolling Update</text>
+<rect x="568" y="244" width="322" height="52" rx="8" class="box"/>
+<text x="729" y="265" text-anchor="middle" class="b">실행 확인</text>
+<text x="729" y="284" text-anchor="middle" class="s">Pod 이미지 digest · UI 버전 배지 · 주문 기능</text>
+<rect x="650" y="25" width="64" height="20" rx="4" class="tag"/>
+<text x="682" y="39" text-anchor="middle" class="s f-tag">PR 검토</text>
+<rect x="808" y="25" width="76" height="20" rx="4" class="tag"/>
+<text x="846" y="39" text-anchor="middle" class="s f-tag">차이 확인</text>
+<path d="M150 74 L186 74" class="ln c-dep" marker-end="url(#fg-deploy-a-dep)"/>
+<path d="M336 74 L372 74" class="ln c-dep" marker-end="url(#fg-deploy-a-dep)"/>
+<path d="M300 100 L300 176 L372 176" class="ln c-dep" marker-end="url(#fg-deploy-a-dep)"/>
+<text x="308" y="142" class="s f-dep">같은 이미지 게시</text>
+<path d="M532 74 L568 74" class="ln c-dep" marker-end="url(#fg-deploy-a-dep)"/>
+<path d="M718 74 L754 74" class="ln c-dep" marker-end="url(#fg-deploy-a-dep)"/>
+<path d="M822 100 L822 150" class="ln c-dep" marker-end="url(#fg-deploy-a-dep)"/>
+<text x="830" y="129" class="s f-dep">수동 Sync</text>
+<path d="M532 176 L568 176" class="ln c-dep dash" marker-end="url(#fg-deploy-a-dep)"/>
+<path d="M643 202 L643 244" class="ln c-gry" marker-end="url(#fg-deploy-a-gry)"/>
+<path d="M822 202 L822 244" class="ln c-gry" marker-end="url(#fg-deploy-a-gry)"/>
+</svg></div><figcaption>그림 2. 한 번 만든 이미지를 두 클라우드의 저장소에 게시하고, AWS는 Argo CD 수동 Sync로, GCP는 직접 배포로 반영한 뒤 실행 상태를 확인한 흐름입니다.</figcaption></figure>
 <div class="table-scroll"><table>
   <thead><tr><th>저장소</th><th>관리한 내용</th></tr></thead>
   <tbody>
@@ -136,49 +254,348 @@
 <section id="stack"><span class="section-num">04</span><h2>전체 기술 구성과 주요 설계 결정</h2>
 <p>아래의 채택 구성과 사용 결과는 프로젝트 기록을 기준으로 설명합니다. 당시 남아 있는 선택 이유와, 프로젝트 종료 후 대안을 비교하며 보강한 판단을 구분했습니다. 대안별 비교는 모든 제품을 같은 조건으로 시험한 성능·비용 순위가 아닙니다.</p>
 <p>이 절의 인프라·플랫폼·보안·관측 구성은 팀이 구축한 결과입니다. 개인 담당인 CI/CD와 DR의 구현 과정은 05·06절에 이어서 설명합니다.</p>
+<p>영역마다 필요한 이유, 실제 구성, 다른 영역과의 연결, 선택 이유와 한계, 확인한 근거, 남은 보완을 차례로 설명합니다. 코드에서 확인한 설정은 Infra·GitOps 저장소의 프로젝트 종료 시점 내용(AWS 인프라 코드 9월 29일, 배포 설정 10월 1일)을 기준으로 했습니다. 코드에 정의한 값과 실제 환경에서 확인한 결과는 구분해 적었습니다.</p>
 <div class="table-scroll"><table>
   <thead><tr><th>영역</th><th>사용한 기술·구성</th><th>선택 이유·설계 판단</th></tr></thead>
   <tbody>
-    <tr><td>인프라</td><td>Terraform·Terragrunt, S3 Terraform State, AWS VPC(Public·App·DB), GCP VPC·Cloud SQL PSA</td><td>공통 코드를 환경마다 복사하지 않고 입력값·State만 분리, DB를 인터넷에 노출하지 않는 사설 연결</td></tr>
-    <tr><td>Kubernetes 플랫폼</td><td>EKS APP·MGMT 노드 그룹, HPA·Cluster Autoscaler, ALB·GCE Ingress</td><td>앱 요청 부하와 Argo CD·관리 도구가 같은 자원을 놓고 경쟁하는 정도를 줄이기 위한 분리</td></tr>
-    <tr><td>데이터·사용자 상태</td><td>RDS PostgreSQL(Orders), DynamoDB(Cart), ElastiCache for Valkey(UI·Checkout), Catalog JSON</td><td>완료 주문을 우선 보호하고, 사용자 상태는 Pod 교체와 분리</td></tr>
-    <tr><td>접근·접속정보</td><td>EKS Pod Identity, Secrets Manager → ESO → Kubernetes Secret</td><td>과제 요구사항에 따른 접속정보 외부화, 전용 계정·최소권한 분리는 후속 과제</td></tr>
+    <tr><td>Terraform·Terragrunt</td><td>VPC·Bastion·EKS·RDS·워크로드 IAM 모듈, 환경별 Terragrunt 입력, S3 Terraform State·잠금</td><td>공통 코드를 환경마다 복사하지 않고 입력값·State만 분리, 변경 전 Plan으로 대상 확인</td></tr>
+    <tr><td>네트워크</td><td>AWS VPC(Public·App·DB, 2개 AZ), ALB·Ingress, NAT, SSM·Bastion 관리 경로, GCP VPC·Cloud SQL PSA</td><td>진입·앱·DB 구역의 경계 분리, DB를 인터넷에 노출하지 않는 사설 연결</td></tr>
+    <tr><td>EKS</td><td>APP·MGMT 노드 그룹, 라벨·taint·nodeSelector, HPA·Cluster Autoscaler, 관리형 애드온, ALB·GCE Ingress</td><td>앱 요청 부하와 Argo CD·관리 도구가 같은 자원을 놓고 경쟁하는 정도를 줄이기 위한 분리</td></tr>
+    <tr><td>애플리케이션·데이터</td><td>RDS PostgreSQL(Orders), DynamoDB(Cart), ElastiCache for Valkey(UI·Checkout), Catalog JSON, RDS 자동 백업 7일·수동 스냅샷, 장바구니 테이블 PITR</td><td>완료 주문을 우선 보호하고, 사용자 상태는 Pod 교체와 분리. 백업 준비와 실제 Restore 성공은 다른 단계</td></tr>
+    <tr><td>보안</td><td>ACM HTTPS, WAF, EKS Pod Identity, Secrets Manager → ESO → Kubernetes Secret, NetworkPolicy(작성)</td><td>경계별 보호 방식과 적용·시험·미적용 상태 구분, 전용 계정·최소권한 분리는 후속 과제</td></tr>
     <tr><td>배포</td><td>GitHub Actions, Helm, Argo CD 수동 Sync, ECR·Artifact Registry 이중 게시</td><td>이미지 생성과 배포 상태 반영의 책임 분리, 반영 직전 확인 지점</td></tr>
     <tr><td>재해복구</td><td>GCP Warm Standby, Google Cloud DMS, AWS–GCP VPN, Step Functions·Lambda</td><td>비용과 장애 후 준비할 작업량을 함께 고려, 단계별 실행 상태 추적</td></tr>
-    <tr><td>보안·백업</td><td>ACM HTTPS, WAF, NetworkPolicy(작성), RDS 자동 백업 7일·수동 스냅샷, 장바구니 테이블 PITR</td><td>백업 준비와 실제 Restore 성공은 다른 단계</td></tr>
-    <tr><td>관측·경보</td><td>WhaTap Operator·Master·Node Agent·APM, CloudWatch 연동, Slack 알림</td><td>모니터링 운영 부담 축소와 APM 기반 원인 분석</td></tr>
+    <tr><td>관측·비용·운영</td><td>WhaTap Operator·Master·Node Agent·APM, CloudWatch 연동, Slack 알림</td><td>모니터링 운영 부담 축소와 APM 기반 원인 분석, 비용 제약 안에서 시험·기동 범위 결정</td></tr>
   </tbody>
 </table></div>
-<h3>인프라와 네트워크</h3>
-<p>Terraform·Terragrunt로 AWS 기반 자원을 정의하고 Terraform State를 S3에서 관리했습니다. 진입점과 앱·DB 영역을 구분했으며, EKS 관리 API의 공개 접근을 특정 IP로 제한하고 SSM → Bastion 경로로 관리·설치 작업을 수행했습니다. GCP에는 별도 VPC와 GKE, Cloud SQL 사설 연결을 준비했습니다.</p>
+<h3>Terraform·Terragrunt: 기반 자원과 변경 관리</h3>
+<p>Terraform·Terragrunt로 AWS 기반 자원을 정의하고 Terraform State를 S3에서 관리했습니다. State는 코드와 실제 자원의 대응 관계를 보관하는 기록입니다. 네트워크·클러스터·DB의 연결 관계를 코드에 남기고, 변경 대상을 적용 전에 Plan으로 확인하는 방식입니다.</p>
+<p>루트 구성은 VPC·Bastion·EKS·RDS 모듈을 연결합니다. VPC 모듈이 만든 App 서브넷은 EKS 노드와 Bastion에, DB 서브넷은 RDS에 전달되고, EKS 클러스터 보안그룹은 RDS 접속을 허용할 대상으로 넘어갑니다. Cart·ESO·Cluster Autoscaler·ALB Controller가 사용할 IAM 역할과 Pod Identity 연결은 별도의 워크로드 IAM 모듈로 정의했습니다.</p>
+<figure class="diagram fg"><div class="fg-scroll"><svg viewBox="0 0 900 420" role="img" aria-labelledby="fg-terraform-t fg-terraform-d" xmlns="http://www.w3.org/2000/svg"><title id="fg-terraform-t">Terraform 모듈과 State 연결</title><desc id="fg-terraform-d">dev·stg·prod의 Terragrunt 입력이 같은 Terraform 루트를 사용한다. VPC 모듈의 App 서브넷은 EKS와 Bastion에, DB 서브넷은 RDS에 전달되고, EKS 클러스터 보안그룹은 RDS 접속 허용 대상이 된다. State는 S3에 환경별 key로 저장되며, DynamoDB 테이블·Secret·SSM Parameter·Valkey는 이 루트가 만들지 않는다.</desc><defs><marker id="fg-terraform-a-req" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-req"/></marker><marker id="fg-terraform-a-ops" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-ops"/></marker><marker id="fg-terraform-a-dep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-dep"/></marker><marker id="fg-terraform-a-rep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-rep"/></marker><marker id="fg-terraform-a-gry" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-gry"/></marker></defs>
+<text x="20" y="96" class="h">Terragrunt 환경 입력</text>
+<rect x="20" y="110" width="140" height="40" rx="8" class="box"/>
+<text x="90" y="134.5" text-anchor="middle">live/aws/dev</text>
+<path d="M160 130 L200 130" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<rect x="20" y="162" width="140" height="40" rx="8" class="box"/>
+<text x="90" y="186.5" text-anchor="middle">live/aws/stg</text>
+<path d="M160 182 L200 182" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<rect x="20" y="214" width="140" height="40" rx="8" class="box"/>
+<text x="90" y="238.5" text-anchor="middle">live/aws/prod</text>
+<path d="M160 234 L200 234" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<text x="20" y="280" class="s">같은 루트 + 환경별 값</text>
+<rect x="200" y="60" width="680" height="250" rx="14" class="zone"/>
+<text x="216" y="82" class="h">공통 Terraform 루트 · aws/</text>
+<rect x="222" y="160" width="140" height="52" rx="8" class="box"/>
+<text x="292" y="181" text-anchor="middle" class="b">VPC 모듈</text>
+<text x="292" y="200" text-anchor="middle" class="s">서브넷·NAT·라우팅</text>
+<rect x="470" y="96" width="170" height="46" rx="8" class="box"/>
+<text x="555" y="114" text-anchor="middle" class="b">Bastion 모듈</text>
+<text x="555" y="133" text-anchor="middle" class="s">SSM 관리 서버</text>
+<rect x="470" y="166" width="170" height="46" rx="8" class="box"/>
+<text x="555" y="184" text-anchor="middle" class="b">EKS 모듈</text>
+<text x="555" y="203" text-anchor="middle" class="s">클러스터·노드 그룹</text>
+<rect x="470" y="250" width="170" height="46" rx="8" class="box"/>
+<text x="555" y="268" text-anchor="middle" class="b">RDS 모듈</text>
+<text x="555" y="287" text-anchor="middle" class="s">PostgreSQL</text>
+<rect x="700" y="166" width="160" height="46" rx="8" class="box"/>
+<text x="780" y="184" text-anchor="middle" class="b">워크로드 IAM 모듈</text>
+<text x="780" y="203" text-anchor="middle" class="s">Pod Identity 역할 4개</text>
+<path d="M362 189 L470 189" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<text x="442" y="180" text-anchor="middle" class="s">App 서브넷</text>
+<path d="M362 172 L400 172 L400 119 L470 119" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<text x="442" y="110" text-anchor="middle" class="s">App 서브넷</text>
+<path d="M362 204 L400 204 L400 273 L470 273" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<text x="442" y="264" text-anchor="middle" class="s">DB 서브넷</text>
+<path d="M555 212 L555 250" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<text x="563" y="235" class="s">클러스터 보안그룹</text>
+<path d="M640 189 L700 189" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<text x="670" y="182" text-anchor="middle" class="s">클러스터</text>
+<rect x="200" y="340" width="300" height="70" rx="8" class="box"/>
+<text x="350" y="360.5" text-anchor="middle" class="b">S3 Terraform State</text>
+<text x="350" y="379.5" text-anchor="middle" class="s">환경별 key(dev/·stg/·prod/)</text>
+<text x="350" y="398.5" text-anchor="middle" class="s">암호화 · 잠금</text>
+<path d="M350 310 L350 340" class="ln c-gry" marker-end="url(#fg-terraform-a-gry)"/>
+<text x="358" y="330" class="s">State 저장</text>
+<rect x="560" y="340" width="320" height="70" rx="8" class="ext"/>
+<text x="720" y="360.5" text-anchor="middle" class="b">이 루트가 만들지 않는 자원</text>
+<text x="720" y="379.5" text-anchor="middle" class="s">DynamoDB 테이블 · Orders Secret</text>
+<text x="720" y="398.5" text-anchor="middle" class="s">SSM Parameter · ElastiCache Valkey</text>
+<path d="M780 212 L780 340" class="ln c-gry dash" marker-end="url(#fg-terraform-a-gry)"/>
+<text x="788" y="282" class="s">ARN으로 참조</text>
+</svg></div><figcaption>그림 3. Terragrunt 환경 입력이 같은 Terraform 루트를 사용하고, 모듈 사이에 서브넷과 보안그룹이 전달되는 구조입니다. Infra 저장소의 프로젝트 종료 시점 코드 기준입니다.</figcaption></figure>
 <p>Terragrunt는 공통 Terraform 코드를 dev·stg·prod마다 복사하지 않고, 환경별 입력값과 State 경로를 나누기 위해 함께 사용했습니다. 각 환경의 terragrunt.hcl이 같은 Terraform 루트를 참조하고 inputs와 backend를 지정하는 구조입니다. 공통 구성을 고칠 때 환경마다 같은 코드를 따로 수정하는 부담을 줄이고, 환경마다 다른 State를 사용하도록 구분했습니다.</p>
+<p>State는 S3 backend에 암호화해 저장하고, S3 잠금 파일(lockfile)로 같은 State를 동시에 변경하지 못하게 설정했습니다. Terragrunt가 환경 폴더 경로로 State key를 정하므로 dev·stg·prod는 서로 다른 State를 사용합니다.</p>
+<p>모든 자원을 이 Terraform 루트가 만든 것은 아닙니다. Cart의 DynamoDB 테이블, Orders 접속정보 Secret, SSM Parameter는 ARN으로 참조만 하고, ElastiCache for Valkey도 이 루트에는 정의돼 있지 않습니다. 코드 기준으로 prod는 dev·stg와 같은 데이터 자원 ARN을 참조하므로, State와 자원 이름을 환경별로 나눈 것을 데이터까지 분리한 환경으로 설명하지 않습니다. Ingress를 보고 ALB Controller가 만든 ALB처럼 Kubernetes 컨트롤러가 생성한 자원도 State 밖에 있어, 삭제·재구축 때 따로 확인해야 합니다.</p>
+<p>실행 절차는 프로젝트 막바지인 9월 28~29일에 GitHub Actions의 Plan·Apply·Destroy 워크플로로 정리했습니다. 세 워크플로 모두 main에서 수동으로 실행하며 대상 환경을 고릅니다. Plan 로그에서 변경·삭제 대상을 검토한 뒤 Apply나 Destroy를 요청하면, GitHub Environment에 지정한 승인자가 승인해야 작업이 시작됩니다. 같은 환경의 실행은 하나의 동시 실행 그룹으로 묶어 순서대로 처리하고, Destroy는 환경 이름과 RDS 삭제를 명시한 확인 문구가 일치해야 진행됩니다. AWS 권한은 장기 키 대신 GitHub OIDC로 받은 역할을 사용하고, Plan과 변경 작업이 서로 다른 역할을 쓰도록 나눴습니다.</p>
+<p>다만 승인 후에는 그 시점의 커밋으로 새 Plan을 만들어 바로 적용하므로, 앞서 검토한 Plan과 같은 내용인지를 시스템이 확인하지는 않습니다. 세 환경의 RDS 코드는 삭제 보호를 끄고 최종 스냅샷을 생략하도록 설정돼 있어, Destroy 전에는 DB 보존 범위를 사람이 확인해야 합니다. 이 절차는 프로젝트 막바지에 정리한 것으로, 이를 통해 전체 환경을 다시 구축하고 검증한 결과로 제시하지 않습니다.</p>
+<p>보완한다면 검토한 Plan 파일을 승인 대상으로 보관해 그대로 적용하고, prod 전용 데이터 자원과 RDS 삭제 보호·최종 스냅샷을 설정하겠습니다. 이후 새 환경에서 Plan·Apply부터 앱 배포와 구매 기능 확인까지 같은 절차로 재현해 완료를 판정하겠습니다.</p>
+<p class="sources">근거: <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/main/aws/main.tf" target="_blank" rel="noopener">Terraform 모듈 연결</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/main/live/root.hcl" target="_blank" rel="noopener">환경별 State 경로</a></p>
+<h3>네트워크: 사용자·운영자·복제 경로</h3>
+<p>AWS 네트워크는 진입점과 앱·DB 영역을 구분했으며, EKS 관리 API의 공개 접근을 특정 IP로 제한하고 SSM → Bastion 경로로 관리·설치 작업을 수행했습니다. GCP에는 별도 VPC와 GKE, Cloud SQL 사설 연결을 준비했습니다.</p>
 <p>AWS VPC는 진입(Public)·앱(App)·DB 구역마다 서브넷을 2개씩 두었습니다. GCP의 Cloud SQL은 공개 IP 없이 Private Services Access(PSA)로 연결했습니다. GKE와 관리 경로에서 DB를 인터넷에 노출하지 않고 사설 주소로 접근하기 위한 구성이며, Private Service Connect(PSC)와 비교한 뒤 PSA를 선택했습니다.</p>
+<figure class="diagram fg"><div class="fg-scroll"><svg viewBox="0 0 920 480" role="img" aria-labelledby="fg-network-t fg-network-d" xmlns="http://www.w3.org/2000/svg"><title id="fg-network-t">AWS VPC 구역과 경로</title><desc id="fg-network-d">VPC는 Public·App·DB 구역에 서브넷을 2개씩 둔다. 사용자 요청은 인터넷 게이트웨이와 ALB를 거쳐 EKS로, 운영자는 SSM 세션으로 Bastion에 접속해 EKS API를 사용한다. App 서브넷의 외부 요청은 NAT 게이트웨이를 거치고, RDS의 주문 변경분은 AWS–GCP VPN으로 GCP Cloud DMS에 복제된다.</desc><defs><marker id="fg-network-a-req" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-req"/></marker><marker id="fg-network-a-ops" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-ops"/></marker><marker id="fg-network-a-dep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-dep"/></marker><marker id="fg-network-a-rep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-rep"/></marker><marker id="fg-network-a-gry" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-gry"/></marker></defs>
+<rect x="20" y="8" width="64" height="36" rx="8" class="box"/>
+<text x="52" y="30.5" text-anchor="middle" class="b">사용자</text>
+<rect x="150" y="60" width="590" height="380" rx="14" class="zone"/>
+<text x="166" y="84" class="h">AWS VPC · 10.0.0.0/16</text>
+<rect x="360" y="44" width="140" height="32" rx="8" class="box"/>
+<text x="430" y="64.5" text-anchor="middle" class="s">인터넷 게이트웨이</text>
+<path d="M84 26 L430 26 L430 44" class="ln c-req" marker-end="url(#fg-network-a-req)"/>
+<rect x="166" y="96" width="558" height="80" rx="8" class="z-pub"/>
+<text x="178" y="113" class="s">Public 서브넷 ×2</text>
+<rect x="320" y="124" width="220" height="42" rx="8" class="box"/>
+<text x="430" y="149.5" text-anchor="middle" class="b">ALB · WAF · HTTPS</text>
+<rect x="580" y="124" width="130" height="42" rx="8" class="box"/>
+<text x="645" y="149.5" text-anchor="middle" class="b">NAT 게이트웨이</text>
+<rect x="166" y="192" width="558" height="120" rx="8" class="z-app"/>
+<text x="178" y="209" class="s">App 서브넷 ×2</text>
+<rect x="186" y="222" width="130" height="76" rx="8" class="box"/>
+<text x="251" y="245.5" text-anchor="middle" class="b">Bastion</text>
+<text x="251" y="264.5" text-anchor="middle" class="s">공인 IP 없음</text>
+<text x="251" y="283.5" text-anchor="middle" class="s">SSM 접속</text>
+<rect x="390" y="222" width="320" height="76" rx="8" class="box"/>
+<text x="550" y="245.5" text-anchor="middle" class="b">EKS APP·MGMT 노드와 Pod</text>
+<text x="550" y="264.5" text-anchor="middle" class="s">Pod도 서브넷 주소를 사용(VPC CNI)</text>
+<text x="550" y="283.5" text-anchor="middle" class="s">노드·Pod 수는 서브넷 여유 주소와 연결</text>
+<rect x="166" y="328" width="558" height="96" rx="8" class="z-db"/>
+<text x="178" y="345" class="s">DB 서브넷 ×2 · 인터넷 경로 없음</text>
+<rect x="390" y="356" width="200" height="52" rx="8" class="box"/>
+<text x="490" y="377" text-anchor="middle" class="b">RDS PostgreSQL</text>
+<text x="490" y="396" text-anchor="middle" class="s">Single-AZ · 공개 접근 끔</text>
+<rect x="772" y="96" width="136" height="104" rx="8" class="box"/>
+<text x="840" y="114.5" text-anchor="middle" class="b">AWS 서비스·인터넷</text>
+<text x="840" y="133.5" text-anchor="middle" class="s">ECR 이미지</text>
+<text x="840" y="152.5" text-anchor="middle" class="s">DynamoDB</text>
+<text x="840" y="171.5" text-anchor="middle" class="s">Secrets Manager</text>
+<text x="840" y="190.5" text-anchor="middle" class="s">WhaTap 수집 서버</text>
+<rect x="772" y="356" width="136" height="52" rx="8" class="ext"/>
+<text x="840" y="377" text-anchor="middle" class="b">GCP Cloud DMS</text>
+<text x="840" y="396" text-anchor="middle" class="s">Cloud SQL로 복제</text>
+<rect x="20" y="241" width="64" height="38" rx="8" class="box"/>
+<text x="52" y="264.5" text-anchor="middle" class="b">운영자</text>
+<path d="M430 76 L430 124" class="ln c-req" marker-end="url(#fg-network-a-req)"/>
+<path d="M430 166 L430 222" class="ln c-req" marker-end="url(#fg-network-a-req)"/>
+<text x="438" y="207" class="s f-req">Ingress → UI</text>
+<path d="M84 260 L186 260" class="ln c-ops" marker-end="url(#fg-network-a-ops)"/>
+<text x="117" y="252" text-anchor="middle" class="s f-ops">SSM 세션</text>
+<path d="M316 260 L390 260" class="ln c-ops" marker-end="url(#fg-network-a-ops)"/>
+<text x="353" y="252" text-anchor="middle" class="s f-ops">EKS API</text>
+<path d="M645 222 L645 166" class="ln c-gry" marker-end="url(#fg-network-a-gry)"/>
+<text x="653" y="207" class="s f-gry">외부 송신</text>
+<path d="M710 145 L772 145" class="ln c-gry" marker-end="url(#fg-network-a-gry)"/>
+<path d="M490 298 L490 356" class="ln c-gry" marker-end="url(#fg-network-a-gry)"/>
+<text x="498" y="343" class="s">Orders</text>
+<path d="M590 382 L772 382" class="ln c-rep" marker-end="url(#fg-network-a-rep)"/>
+<text x="672" y="374" text-anchor="middle" class="s f-rep">AWS–GCP VPN</text>
+<path d="M170 462 L198 462" class="ln c-req"/>
+<text x="204" y="466" class="s">사용자 요청</text>
+<path d="M300 462 L328 462" class="ln c-ops"/>
+<text x="334" y="466" class="s">운영자 관리</text>
+<path d="M430 462 L458 462" class="ln c-gry"/>
+<text x="464" y="466" class="s">외부 송신·서비스 호출</text>
+<path d="M620 462 L648 462" class="ln c-rep"/>
+<text x="654" y="466" class="s">주문 복제</text>
+</svg></div><figcaption>그림 4. AWS VPC의 구역과 사용자·운영자·외부 송신·주문 복제 경로입니다. 구역별 서브넷은 AZ마다 /24이며, EKS API의 공개 접근은 특정 IP로 제한했습니다. 구역 구성은 Infra 코드 기준입니다.</figcaption></figure>
+<ul><li><strong>사용자 요청:</strong> Route 53에서 주소를 조회한 사용자가 Public 서브넷의 ALB로 접속하고, Ingress 규칙에 따라 App 서브넷의 UI Pod로 요청이 전달됩니다. UI는 기능별 백엔드 서비스를 호출합니다.</li><li><strong>운영자 관리:</strong> 운영자는 SSM 세션으로 공인 IP가 없는 Bastion에 접속하고, Bastion의 IAM 역할을 EKS 접근 항목(access entry)으로 등록해 kubectl·Helm 작업을 수행했습니다. EKS API의 공개 접근은 특정 IP로 제한했습니다.</li><li><strong>외부 송신:</strong> App 서브넷에서 인터넷이나 AWS 서비스 API로 나가는 요청은 NAT 게이트웨이를 거칩니다. Infra 코드에는 VPC 엔드포인트가 정의돼 있지 않아, 코드 기준으로는 ECR 이미지 내려받기와 DynamoDB·Secrets Manager 호출, WhaTap 수집 데이터 전송도 이 경로를 사용합니다.</li><li><strong>주문 복제:</strong> RDS의 주문 변경분은 AWS–GCP VPN 구간을 지나 Google Cloud DMS로 복제되고, Cloud SQL은 PSA 사설 연결로 접근합니다. 구간별 역할은 재해복구 항목에서 설명합니다.</li></ul>
+<p>경로마다 장애 영향이 다릅니다. 코드 구성으로 보면 NAT 경로에 문제가 생길 때 VPC 내부의 서비스 간 통신은 유지되더라도, NAT를 거치는 장바구니의 DynamoDB 호출, 새 Pod의 이미지 내려받기, 관측 데이터 전송이 영향을 받습니다. 관리 경로가 막히면 사용자 요청은 계속 처리되지만 배포와 조치가 멈추고, VPN이 끊기면 서비스와 별개로 GCP 복제가 지연돼 RPO 목표에 영향을 줍니다. 이 내용은 구성에서 도출한 영향이며, 경로별 장애 시험으로 확인한 결과는 아닙니다.</p>
+<p>EKS의 VPC CNI는 Pod에도 VPC 주소를 배정하므로, AZ별 /24인 App 서브넷의 주소 수가 노드와 Pod 수를 함께 제한합니다. Pod·노드를 늘리는 최대 부하 시험에서는 서브넷 여유 주소도 사전 확인 대상입니다.</p>
 <p>EKS에 Argo CD를 처음 설치하는 작업은 GitHub Actions에서 SSM 명령을 Bastion으로 보내 실행했습니다. CI/CD 담당자가 설치를 다른 담당자에게 매번 요청하지 않고, 준비된 권한 안에서 직접 실행하고 결과까지 확인하기 위한 선택이었습니다.</p>
-<h3>Kubernetes 플랫폼</h3>
+<p class="sources">근거: <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/main/aws/modules/vpc/subnets.tf" target="_blank" rel="noopener">서브넷 코드</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/main/aws/modules/vpc/routes.tf" target="_blank" rel="noopener">라우팅 코드</a></p>
+<h3>EKS: 배치·확장·교체·의존성</h3>
 <p>EKS 노드 그룹은 APP와 MGMT로 나눴습니다. 앱 요청 부하와 Argo CD·관리 도구가 같은 자원을 놓고 경쟁하는 정도를 줄이기 위한 구성이었습니다. 라벨과 taint·toleration으로 배치 대상을 정했고, 앱의 분산은 노드 기준, 관리 구성요소의 분산은 AZ 관련 라벨 기준으로 설정했습니다. 실제 관리 도구의 독립성은 DNS와 Metrics Server 같은 의존성까지 함께 확인해야 했습니다.</p>
+<figure class="diagram fg"><div class="fg-scroll"><svg viewBox="0 0 900 372" role="img" aria-labelledby="fg-eks-t fg-eks-d" xmlns="http://www.w3.org/2000/svg"><title id="fg-eks-t">EKS 배치 규칙과 확장 순서</title><desc id="fg-eks-d">APP 노드 그룹에는 nodeSelector로 다섯 서비스가 배치되고 노드 사이 같은 앱 Pod 차이를 1개 이하로 맞춘다. MGMT 노드는 NoSchedule taint로 다른 Pod를 막고, Argo CD와 WhaTap Master는 nodeSelector와 toleration으로 MGMT에 배치한다. WhaTap Node Agent는 toleration만 두어 모든 노드에서 실행한다. 확장은 CPU 사용률 상승, HPA의 Pod 증가, 요청값 여유 부족에 따른 Pending, Cluster Autoscaler의 노드 추가, readiness 통과 후 요청 수신 순서다.</desc><defs><marker id="fg-eks-a-req" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-req"/></marker><marker id="fg-eks-a-ops" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-ops"/></marker><marker id="fg-eks-a-dep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-dep"/></marker><marker id="fg-eks-a-rep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-rep"/></marker><marker id="fg-eks-a-gry" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-gry"/></marker></defs>
+<rect x="20" y="40" width="340" height="284" rx="14" class="zone"/>
+<text x="36" y="62" class="b">APP 노드 그룹</text>
+<text x="36" y="80" class="s">t3.large · 라벨 workload=app · 2~4대</text>
+<rect x="36" y="94" width="150" height="180" rx="8" class="box"/>
+<text x="111" y="113" text-anchor="middle" class="s b">노드</text>
+<rect x="48" y="124" width="126" height="22" rx="5" class="chip-app"/>
+<text x="111" y="139" text-anchor="middle" class="s">UI</text>
+<rect x="48" y="148" width="126" height="22" rx="5" class="chip-app"/>
+<text x="111" y="163" text-anchor="middle" class="s">Catalog</text>
+<rect x="48" y="172" width="126" height="22" rx="5" class="chip-app"/>
+<text x="111" y="187" text-anchor="middle" class="s">Cart</text>
+<rect x="48" y="196" width="126" height="22" rx="5" class="chip-app"/>
+<text x="111" y="211" text-anchor="middle" class="s">Checkout</text>
+<rect x="48" y="220" width="126" height="22" rx="5" class="chip-app"/>
+<text x="111" y="235" text-anchor="middle" class="s">Orders</text>
+<rect x="48" y="244" width="126" height="22" rx="5" class="chip-all"/>
+<text x="111" y="259" text-anchor="middle" class="s">Node Agent</text>
+<rect x="198" y="94" width="150" height="180" rx="8" class="box"/>
+<text x="273" y="113" text-anchor="middle" class="s b">노드</text>
+<rect x="210" y="124" width="126" height="22" rx="5" class="chip-app"/>
+<text x="273" y="139" text-anchor="middle" class="s">UI</text>
+<rect x="210" y="148" width="126" height="22" rx="5" class="chip-app"/>
+<text x="273" y="163" text-anchor="middle" class="s">Catalog</text>
+<rect x="210" y="172" width="126" height="22" rx="5" class="chip-app"/>
+<text x="273" y="187" text-anchor="middle" class="s">Cart</text>
+<rect x="210" y="196" width="126" height="22" rx="5" class="chip-app"/>
+<text x="273" y="211" text-anchor="middle" class="s">Checkout</text>
+<rect x="210" y="220" width="126" height="22" rx="5" class="chip-app"/>
+<text x="273" y="235" text-anchor="middle" class="s">Orders</text>
+<rect x="210" y="244" width="126" height="22" rx="5" class="chip-all"/>
+<text x="273" y="259" text-anchor="middle" class="s">Node Agent</text>
+<text x="36" y="300" class="s">같은 앱 Pod는 노드 사이 1개 이하 차이(maxSkew 1)</text>
+<rect x="380" y="40" width="180" height="284" rx="14" class="zone"/>
+<text x="396" y="62" class="b">MGMT 노드 그룹</text>
+<text x="396" y="80" class="s">t3.medium · 2~4대</text>
+<rect x="392" y="94" width="156" height="180" rx="8" class="box"/>
+<text x="470" y="113" text-anchor="middle" class="s b">노드</text>
+<rect x="398" y="121" width="144" height="22" rx="5" class="tag-warn"/>
+<text x="470" y="136" text-anchor="middle" class="s f-warn">taint · NoSchedule</text>
+<rect x="404" y="154" width="132" height="22" rx="5" class="chip-mgmt"/>
+<text x="470" y="169" text-anchor="middle" class="s">Argo CD</text>
+<rect x="404" y="180" width="132" height="22" rx="5" class="chip-mgmt"/>
+<text x="470" y="195" text-anchor="middle" class="s">WhaTap Master</text>
+<rect x="404" y="206" width="132" height="22" rx="5" class="chip-mgmt"/>
+<text x="470" y="221" text-anchor="middle" class="s">관리 도구</text>
+<rect x="404" y="232" width="132" height="22" rx="5" class="chip-all"/>
+<text x="470" y="247" text-anchor="middle" class="s">Node Agent</text>
+<text x="396" y="296" class="s">toleration이 없으면</text>
+<text x="396" y="313" class="s">배치되지 않음</text>
+<text x="590" y="62" class="b">확장 순서</text>
+<rect x="590" y="76" width="290" height="40" rx="8" class="box"/>
+<circle cx="608" cy="96" r="10" class="num"/>
+<text x="608" y="100" text-anchor="middle" class="num-t">1</text>
+<text x="628" y="93" class="b">CPU 사용률 상승</text>
+<text x="628" y="109" class="s">Metrics Server가 지표 제공</text>
+<path d="M735 116 L735 128" class="ln c-gry" marker-end="url(#fg-eks-a-gry)"/>
+<rect x="590" y="128" width="290" height="40" rx="8" class="box"/>
+<circle cx="608" cy="148" r="10" class="num"/>
+<text x="608" y="152" text-anchor="middle" class="num-t">2</text>
+<text x="628" y="145" class="b">HPA가 Pod 수 증가</text>
+<text x="628" y="161" class="s">UI·Orders 2~6개, Cart 2~8개</text>
+<path d="M735 168 L735 180" class="ln c-gry" marker-end="url(#fg-eks-a-gry)"/>
+<rect x="590" y="180" width="290" height="40" rx="8" class="box"/>
+<circle cx="608" cy="200" r="10" class="num"/>
+<text x="608" y="204" text-anchor="middle" class="num-t">3</text>
+<text x="628" y="197" class="b">요청값 여유 부족</text>
+<text x="628" y="213" class="s">새 Pod는 Pending으로 대기</text>
+<path d="M735 220 L735 232" class="ln c-gry" marker-end="url(#fg-eks-a-gry)"/>
+<rect x="590" y="232" width="290" height="40" rx="8" class="box"/>
+<circle cx="608" cy="252" r="10" class="num"/>
+<text x="608" y="256" text-anchor="middle" class="num-t">4</text>
+<text x="628" y="249" class="b">Cluster Autoscaler가 노드 추가</text>
+<text x="628" y="265" class="s">노드 그룹 최대 4대</text>
+<path d="M735 272 L735 284" class="ln c-gry" marker-end="url(#fg-eks-a-gry)"/>
+<rect x="590" y="284" width="290" height="40" rx="8" class="box"/>
+<circle cx="608" cy="304" r="10" class="num"/>
+<text x="608" y="308" text-anchor="middle" class="num-t">5</text>
+<text x="628" y="301" class="b">새 노드에 배치</text>
+<text x="628" y="317" class="s">readiness 통과 후 요청 수신</text>
+<rect x="20" y="343" width="24" height="14" rx="4" class="chip-app"/>
+<text x="50" y="354" class="s">APP 노드 선택 (nodeSelector)</text>
+<rect x="260" y="343" width="24" height="14" rx="4" class="chip-mgmt"/>
+<text x="290" y="354" class="s">MGMT에 고정 (nodeSelector + toleration)</text>
+<rect x="600" y="343" width="24" height="14" rx="4" class="chip-all"/>
+<text x="630" y="354" class="s">모든 노드에서 실행 (toleration만)</text>
+</svg></div><figcaption>그림 5. APP·MGMT 노드의 배치 규칙과 확장 순서입니다. 노드 2대는 최소 구성을 나타낸 것이며, 08절 최종 시험은 APP 노드 4대에서 UI·Orders 수를 고정해 진행했습니다.</figcaption></figure>
+<p>배치 규칙은 역할을 나눠 사용했습니다. MGMT 노드에는 dedicated=mgmt taint(NoSchedule)를 걸어 toleration이 없는 Pod가 배치되지 않게 했고, 다섯 서비스는 workload=app nodeSelector로 APP 노드를 선택했습니다. toleration은 MGMT 노드에 배치될 수 있게 허용할 뿐 그 노드를 고르게 하지는 않습니다. 그래서 WhaTap Master처럼 MGMT에 두어야 하는 구성요소에는 nodeSelector와 toleration을 함께 지정했고, 노드마다 실행돼야 하는 WhaTap Node Agent에는 toleration만 두어 APP·MGMT 모든 노드에서 실행되게 했습니다.</p>
 <p>APP 노드는 t3.large(10월 2일 최종 시험 4대), MGMT 노드는 t3.medium을 사용했고, 노드 그룹 크기는 코드에 최소 2대·최대 4대로 정의했습니다. GCP 복구 환경의 GKE는 서울 리전 단일 존의 n2d-standard-2 노드 풀로 구성했습니다.</p>
+<p>다섯 서비스의 차트에는 같은 앱의 Pod가 노드(hostname) 사이에서 1개 넘게 차이 나지 않도록 하고, 조건을 맞출 수 없으면 배치하지 않는 분산 규칙(maxSkew 1)을 두었습니다. 스케줄러는 실제 사용량이 아니라 CPU·메모리 요청값(requests)과 노드 여유를 기준으로 Pod를 배치합니다. 요청값은 UI 250m·512Mi, Orders 250m·384Mi, Cart 100m·384Mi, Checkout 64m·192Mi, Catalog 50m·64Mi로 정의했습니다. 08절의 Carts Pending 3개도 이 분산 규칙·요청값과 노드 상한을 함께 확인해야 하는 배치 문제이며, 확인 순서는 09절에 정리했습니다.</p>
 <p>HPA는 앱의 Pod 수를, Cluster Autoscaler는 노드 용량을 조절하는 구성으로 사용했습니다. 확장 관련 날짜별 관측은 남았지만, 최종 100 VU 시험에서는 일부 앱 수를 고정했습니다. 그 시험만으로 목표 용량까지의 전체 자동 확장·축소를 입증하지 않았습니다.</p>
+<p>GitOps 차트에서 HPA는 UI·Orders를 2~6개(CPU 목표 70%), Cart를 2~8개(CPU 목표 75%) 범위로 정의했습니다. Pod가 늘어 노드의 요청값 여유가 부족하면 Pod가 Pending으로 남고, Cluster Autoscaler가 이를 보고 노드 그룹을 코드상 최대 4대까지 늘리는 순서입니다. 08절 최종 시험의 UI·Orders 8개는 이 기본 범위와 별도로 시험 조건으로 고정한 값입니다.</p>
 <p>APP·MGMT를 관리형 노드 그룹(Managed Node Group)으로 운영하는 구조였기 때문에, 정해진 노드 그룹의 수량을 조절하는 Cluster Autoscaler를 사용했습니다. Karpenter는 향후 확장 대상으로 고려했으며, 두 도구를 같은 조건에서 비교 시험하지는 않았습니다.</p>
+<p>앱 교체는 Rolling Update로 진행했고, 차트의 readiness 검사를 통과한 Pod부터 Service의 요청 대상에 포함되게 했습니다. readiness는 Pod가 요청을 받을 준비가 됐는지를 보는 검사이며 주문 저장 같은 업무 기능까지 확인하지는 않으므로, 배포 후 기능 확인을 별도로 했습니다(05절). 노드 그룹 업데이트는 한 번에 1대까지만 빠지도록 설정했지만, Pod 중단 예산(PodDisruptionBudget)은 차트에서 꺼져 있어 노드 교체 중 앱별 최소 실행 수를 보장하는 설정은 보완 대상입니다.</p>
+<p>VPC CNI·kube-proxy·CoreDNS·Metrics Server·Pod Identity Agent는 EKS 관리형 애드온으로 Terraform에 정의했습니다. CoreDNS는 서비스 이름 조회를, Metrics Server는 HPA가 사용하는 CPU 지표를 제공하므로, 이 구성요소가 실행되는 노드는 앱과 관리 도구 모두에 영향을 줍니다. 07절의 APP 노드 의존성 사례가 이 연결에서 나온 문제입니다.</p>
 <p>외부 요청은 AWS에서는 AWS Load Balancer Controller가 Kubernetes Ingress를 ALB에 연결해 받았고, GCP에서는 GCE Ingress와 UI Service의 NEG로 받았습니다. 두 클라우드 모두 진입점을 Kubernetes 선언으로 관리하고 각 클라우드의 관리형 로드밸런서와 연결한 구조입니다.</p>
-<h3>데이터와 사용자 상태</h3>
+<p class="sources">근거: <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/main/aws/modules/eks/nodes.tf" target="_blank" rel="noopener">노드 그룹 코드</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-gitops/blob/main/environments/aws/values.yaml" target="_blank" rel="noopener">AWS 배포 설정</a></p>
+<h3>애플리케이션·데이터: 저장과 보호 범위</h3>
 <p><strong>데이터의 역할에 따라 저장과 복구 범위를 구분</strong></p>
 <p>완료 주문은 우선 보호할 데이터로, 세션·장바구니·진행 상태는 사용자 경험을 이어 주는 데이터로 구분했습니다. Catalog는 배포된 JSON을 다시 읽어 구성할 수 있어 재구성 가능한 데이터로 분류했습니다.</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>데이터</th><th>AWS</th><th>GCP 복구 환경</th><th>보호·복구 범위</th></tr></thead>
+  <tbody>
+    <tr><td>회원·완료 주문</td><td>RDS PostgreSQL</td><td>Cloud SQL PostgreSQL</td><td>DMS로 복제하고 승격 후 주문 조회까지 확인한 우선 보호 대상</td></tr>
+    <tr><td>장바구니</td><td>DynamoDB</td><td>앱 메모리</td><td>전환 후 새 장바구니로 구매 재개. 장애 이전 장바구니 승계는 범위 밖</td></tr>
+    <tr><td>로그인 세션·Checkout 진행 상태</td><td>ElastiCache for Valkey</td><td>클러스터 내부 Redis</td><td>AWS 안에서 Pod 교체 후 상태 유지, 주 노드 장애 전환 후 정상 동작 확인. 클라우드 간 승계는 범위 밖</td></tr>
+    <tr><td>상품·태그</td><td>products.json·tags.json</td><td>배포 파일에서 재구성</td><td>앱이 다시 읽어 구성할 수 있어 복제 대상에서 제외</td></tr>
+  </tbody>
+</table></div>
 <p>저장소는 기존 Retail Store 앱의 구현을 활용하면서 데이터 성격에 맞춰 연결했습니다. Cart는 샘플 앱에 구현된 DynamoDB Provider를 활용했고, Orders는 완료 주문의 영속성·정합성과 GCP 복제 요구를 고려해 RDS PostgreSQL에 저장했습니다.</p>
 <p>AWS에서는 Pod 교체와 사용자 상태를 분리하려고 UI·Checkout 상태를 Valkey에, 장바구니를 DynamoDB에 뒀습니다. DR에서는 모든 저장소를 동시에 복제하는 범위까지 확장하지 않고 Orders DB 복제를 중심으로 진행했습니다. 이 선택으로 전환 후 재로그인과 장바구니·진행 상태 재구성이 필요한 상황이 남았고, 사용자 안내와 진행 중 주문 처리 기준을 후속 과제로 정리했습니다.</p>
 <p>GCP 복구 환경의 Cart는 앱 메모리를 사용했습니다. DR에서는 장애 이전 장바구니의 보존을 요구하지 않고, 전환 후 사용자가 새 상품을 담아 구매 흐름을 다시 시작할 수 있도록 기능을 복구하는 것을 목표로 했습니다. Firestore 같은 별도 NoSQL을 추가하면 앱 Provider 구현·인증·Terraform·운영·검증 범위가 늘어나지만, 당시 RPO/RTO 목표에는 직접 기여하지 않는다고 판단했습니다. Pod 사이에 장바구니 상태를 공유하지 않으므로 Cart는 1개로 운영하고, 여러 개로 늘리거나 HPA가 필요해지면 외부 저장소를 다시 검토하기로 했습니다.</p>
 <p>UI·Checkout 상태 저장소는 Redis와 호환되면서 ElastiCache의 관리형 지원을 받을 수 있고, 오픈소스 라이선스·거버넌스를 고려해 Valkey를 사용했습니다. 노드 크기·Replica·Multi-AZ·장애 전환을 직접 지정하고 그 동작을 관찰하려고, 노드를 직접 구성하는 방식(Node-based)을 택했습니다.</p>
-<h3>저장소 접근과 접속정보</h3>
+<p>Orders DB는 코드에서 PostgreSQL 16, db.t4g.micro, gp3 20GB로 정의하고 저장소 암호화를 켰습니다. 공개 접근을 끈 채 DB 서브넷 그룹에 배치했고, 마스터 비밀번호는 RDS가 생성해 Secrets Manager에서 관리하도록 했습니다. 이 사양은 최대 100 VU 시험을 진행한 환경의 값이며, 평균 50명·목표 최대 300명 요구에 맞춘 운영 사양을 측정으로 확정한 것은 아닙니다(08절).</p>
+<p>RDS 자동 백업 7일 보존은 코드에 정의했고, 수동 스냅샷 보관과 장바구니 테이블의 PITR 활성화도 확인했습니다. PITR은 지정한 과거 시점으로 데이터를 복구하는 기능입니다. AWS S3의 Terraform State 버전 관리도 활성화했습니다. 백업 준비와 실제 Restore 성공은 다른 단계이며, 최종프로젝트의 별도 복원 시험은 수행하지 않았습니다. RDS Multi-AZ 역시 일정상 적용하지 못했습니다.</p>
+<p class="sources">근거: <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/main/aws/modules/rds/main.tf" target="_blank" rel="noopener">RDS 코드</a></p>
+<h3>보안: 보호 경계와 적용 수준</h3>
+<p>보안은 요청이 들어오는 경계마다 보호 방식과 확인 수준을 나눠 정리했습니다. 적용해 확인한 것, 작성했지만 적용하지 않은 것, 코드에 남은 넓은 허용 규칙을 구분합니다.</p>
 <div class="table-scroll"><table>
-  <thead><tr><th>연결</th><th>사용한 보호·공급 방식</th><th>의미와 남은 범위</th></tr></thead>
+  <thead><tr><th>경계</th><th>적용한 보호 방식</th><th>확인 수준과 남은 범위</th></tr></thead>
   <tbody>
-    <tr><td>Cart → DynamoDB</td><td>EKS Pod Identity 기반 IAM 권한</td><td>Cart Pod가 부여받은 권한으로 테이블에 접근</td></tr>
-    <tr><td>UI·Checkout → Valkey</td><td>네트워크 접근 경로</td><td>사용자 상태 저장소까지의 연결 경로 관리</td></tr>
-    <tr><td>Orders → RDS</td><td>DB 접속정보</td><td>Secrets Manager → ESO → Kubernetes Secret → 앱 입력으로 공급</td></tr>
+    <tr><td>외부 요청</td><td>ACM 인증서로 HTTPS 제공, HTTP→HTTPS 자동 전환, Public ALB에 WAF 연결</td><td>정상 구매 통과·시험 요청 차단·로그 기록 확인</td></tr>
+    <tr><td>운영자 관리</td><td>SSM → 공인 IP 없는 Bastion, EKS API 공개 접근의 특정 IP 제한, IAM 주체를 EKS 접근 항목으로 등록</td><td>등록한 관리 주체와 Bastion 역할에 클러스터 관리자 정책 연결. 작업별 권한 분리는 후속 과제</td></tr>
+    <tr><td>앱 → AWS 서비스</td><td>EKS Pod Identity로 서비스 계정마다 IAM 역할 연결. Cart는 장바구니 테이블·인덱스의 지정 작업만, ESO는 Orders Secret과 SSM Parameter 2개 읽기만 허용</td><td>기능 동작으로 확인. 권한 밖 요청의 거부 시험 결과는 아님</td></tr>
+    <tr><td>앱 → 저장소</td><td>Orders → RDS: 공개 접근 끔, 인터넷 경로 없는 DB 서브넷, EKS 클러스터 보안그룹 허용. UI·Checkout → Valkey: VPC 내부 연결</td><td>RDS 보안그룹에 5432 전체 허용 규칙이 함께 있어 최소권한 미완료. Valkey 연결은 배포 설정상 TLS 미사용</td></tr>
+    <tr><td>접속정보 공급</td><td>Secrets Manager → ESO → Kubernetes Secret → 앱</td><td>Secret 갱신 뒤 앱이 새 접속정보를 쓰는 시점은 별도 확인. 관리자 DB 계정 사용</td></tr>
+    <tr><td>Pod 간 통신</td><td>NetworkPolicy 작성</td><td>실제 적용·통신 시험은 미실시</td></tr>
+    <tr><td>CI·배포</td><td>GitHub Actions의 OIDC 단기 인증(AWS 역할·GCP Workload Identity), 태그·digest 대조, 담당자 수동 Sync</td><td>운영 절차상 승인 사용. 두 사람 승인 강제 설정은 검증하지 않았고, CI 단계에 이미지 취약점 검사는 없음</td></tr>
   </tbody>
 </table></div>
+<figure class="diagram fg"><div class="fg-scroll"><svg viewBox="0 0 900 296" role="img" aria-labelledby="fg-security-t fg-security-d" xmlns="http://www.w3.org/2000/svg"><title id="fg-security-t">앱이 AWS 권한과 DB 접속정보를 받는 경로</title><desc id="fg-security-d">Cart Pod와 ESO는 서비스 계정 조건이 걸린 EKS Pod Identity로 각자의 IAM 역할을 받는다. Cart 역할은 장바구니 테이블과 인덱스의 지정 작업만, ESO 역할은 Orders Secret과 SSM Parameter 2개의 읽기만 허용한다. ESO가 동기화한 Kubernetes Secret으로 Orders Pod가 RDS에 접속한다. RDS 보안그룹의 전체 허용 규칙 축소와 전용 DB 계정은 보완 항목이다.</desc><defs><marker id="fg-security-a-req" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-req"/></marker><marker id="fg-security-a-ops" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-ops"/></marker><marker id="fg-security-a-dep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-dep"/></marker><marker id="fg-security-a-rep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-rep"/></marker><marker id="fg-security-a-gry" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-gry"/></marker></defs>
+<path d="M20 14 L48 14" class="ln c-ops"/>
+<text x="54" y="18" class="s">권한 연결(Pod Identity)</text>
+<path d="M230 14 L258 14" class="ln c-gry"/>
+<text x="264" y="18" class="s">접속정보·연결</text>
+<rect x="362" y="6" width="22" height="14" rx="4" class="tag-warn"/>
+<text x="390" y="18" class="s">보완 항목</text>
+<rect x="20" y="40" width="150" height="48" rx="8" class="box"/>
+<text x="95" y="59" text-anchor="middle" class="b">Cart Pod</text>
+<text x="95" y="78" text-anchor="middle" class="s">carts-dynamo-sa</text>
+<rect x="202" y="40" width="150" height="48" rx="8" class="box"/>
+<text x="277" y="59" text-anchor="middle" class="b">EKS Pod Identity</text>
+<text x="277" y="78" text-anchor="middle" class="s">서비스 계정 조건</text>
+<rect x="384" y="40" width="226" height="48" rx="8" class="box"/>
+<text x="497" y="59" text-anchor="middle" class="b">IAM 역할</text>
+<text x="497" y="78" text-anchor="middle" class="s">테이블·인덱스 지정 작업만</text>
+<rect x="642" y="40" width="238" height="48" rx="8" class="box"/>
+<text x="761" y="59" text-anchor="middle" class="b">DynamoDB</text>
+<text x="761" y="78" text-anchor="middle" class="s">장바구니 테이블</text>
+<path d="M170 64 L202 64" class="ln c-ops" marker-end="url(#fg-security-a-ops)"/>
+<path d="M352 64 L384 64" class="ln c-ops" marker-end="url(#fg-security-a-ops)"/>
+<path d="M610 64 L642 64" class="ln c-ops" marker-end="url(#fg-security-a-ops)"/>
+<rect x="20" y="120" width="150" height="48" rx="8" class="box"/>
+<text x="95" y="139" text-anchor="middle" class="b">ESO</text>
+<text x="95" y="158" text-anchor="middle" class="s">external-secrets-sa</text>
+<rect x="202" y="120" width="150" height="48" rx="8" class="box"/>
+<text x="277" y="139" text-anchor="middle" class="b">EKS Pod Identity</text>
+<text x="277" y="158" text-anchor="middle" class="s">서비스 계정 조건</text>
+<rect x="384" y="120" width="226" height="48" rx="8" class="box"/>
+<text x="497" y="139" text-anchor="middle" class="b">IAM 역할</text>
+<text x="497" y="158" text-anchor="middle" class="s">Secret·Parameter 읽기만</text>
+<rect x="642" y="120" width="238" height="48" rx="8" class="box"/>
+<text x="761" y="139" text-anchor="middle" class="b">Secrets Manager·SSM</text>
+<text x="761" y="158" text-anchor="middle" class="s">Orders Secret · Parameter 2개</text>
+<path d="M170 144 L202 144" class="ln c-ops" marker-end="url(#fg-security-a-ops)"/>
+<path d="M352 144 L384 144" class="ln c-ops" marker-end="url(#fg-security-a-ops)"/>
+<path d="M610 144 L642 144" class="ln c-ops" marker-end="url(#fg-security-a-ops)"/>
+<rect x="202" y="210" width="150" height="48" rx="8" class="box"/>
+<text x="277" y="229" text-anchor="middle" class="b">Kubernetes Secret</text>
+<text x="277" y="248" text-anchor="middle" class="s">orders-db</text>
+<rect x="384" y="210" width="226" height="48" rx="8" class="box"/>
+<text x="497" y="229" text-anchor="middle" class="b">Orders Pod</text>
+<text x="497" y="248" text-anchor="middle" class="s">관리자 DB 계정 사용</text>
+<rect x="642" y="210" width="238" height="48" rx="8" class="box"/>
+<text x="761" y="229" text-anchor="middle" class="b">RDS PostgreSQL</text>
+<text x="761" y="248" text-anchor="middle" class="s">공개 접근 끔 · DB 서브넷</text>
+<path d="M95 168 L95 234 L202 234" class="ln c-gry" marker-end="url(#fg-security-a-gry)"/>
+<text x="148" y="226" text-anchor="middle" class="s">값 동기화</text>
+<path d="M352 234 L384 234" class="ln c-gry" marker-end="url(#fg-security-a-gry)"/>
+<path d="M610 234 L642 234" class="ln c-gry" marker-end="url(#fg-security-a-gry)"/>
+<text x="626" y="226" text-anchor="middle" class="s">5432</text>
+<rect x="397" y="266" width="200" height="22" rx="5" class="tag-warn"/>
+<text x="497" y="281" text-anchor="middle" class="s f-warn">보완: 전용 DB 계정·최소권한</text>
+<rect x="651" y="266" width="220" height="22" rx="5" class="tag-warn"/>
+<text x="761" y="281" text-anchor="middle" class="s f-warn">보완: 5432 전체 허용 규칙 축소</text>
+</svg></div><figcaption>그림 6. 앱이 AWS 권한과 DB 접속정보를 받는 경로입니다. 권한 연결은 기능 동작으로 확인했고, 주황색 표시는 09절에 넣은 보완 항목입니다.</figcaption></figure>
 <p>DB 접속정보를 Secrets Manager에 두고 ESO로 Kubernetes Secret에 동기화하는 방식은 과제 요구사항에 따른 구성이었습니다.</p>
 <p>ESO는 외부의 Secret을 Kubernetes Secret으로 동기화하는 도구입니다. Secret 객체의 갱신과 실행 중 앱이 새 접속정보를 사용하게 되는 시점은 별도로 확인해야 합니다. 당시에는 관리자 DB 계정을 사용했으며, 앱·복제·관리 전용 계정과 최소권한 분리는 일정상 진행하지 못했습니다.</p>
 <p>비밀번호 순환의 7일 설정은 시험용이었고, 최종 운영 목표는 앱이 사용하는 접속정보를 30일마다 전환하는 것이었습니다. 접속정보 갱신 뒤 재접속 성공은 확인했지만, 7일 주기로 자동 실행된 전체 이력은 확보하지 못했습니다. 교대 계정·승인 후 Blue/Green 전환은 이후 정리한 보완안이며, 실제 앱 배포는 Rolling Update였습니다.</p>
+<p>Infra 코드 기준으로 RDS 보안그룹은 EKS 클러스터 보안그룹에서 오는 5432 접속을 허용하도록 정의했지만, 같은 보안그룹에 5432 포트를 모든 IPv4 주소에 여는 규칙도 함께 정의돼 있습니다. 그래서 앱 보안그룹만 허용하는 최소권한 상태로 설명하지 않습니다. 다만 RDS는 공개 접근이 꺼져 있고 인터넷 방향 경로가 없는 DB 서브넷에 있으므로, 이 규칙만으로 인터넷에 직접 공개된 상태라고 보지도 않습니다. 허용 범위를 앱·복제 경로로 좁히는 작업은 09절 보완 항목에 넣었습니다.</p>
+<p>AWS 운영 주소에는 ACM 인증서를 적용해 HTTPS를 제공하고, HTTP 요청은 HTTPS로 자동 전환했습니다.</p>
+<p>Public ALB에 WAF를 연결하고 정상 구매 통과, 시험 요청 차단과 로그 기록을 확인했습니다. NetworkPolicy는 작성했지만 실제 적용·통신 시험은 하지 않았습니다. 작성된 정책과 실행 환경의 차단 상태를 구분했습니다.</p>
+<p class="sources">근거: <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/main/aws/modules/rds/security.tf" target="_blank" rel="noopener">RDS 접근 규칙</a> · <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/main/aws/modules/workload-iam/cart.tf" target="_blank" rel="noopener">Cart의 Pod Identity 권한</a></p>
 <h3>배포: GitHub Actions와 Argo CD</h3>
 <p><strong>CI는 GitHub Actions, AWS 배포 관리는 Argo CD</strong></p>
 <p>CI는 코드 검사와 빌드·이미지 게시를, CD는 검토한 배포 설정을 실행 환경에 반영하는 과정을 담당하도록 나눴습니다. GitHub의 소스 변경과 Actions 실행을 연결하고, Argo CD에서는 배포할 설정과 실제 클러스터 상태를 비교했습니다. 당시 기록에 남은 핵심 이유는 이미지 생성과 배포 상태 반영의 책임 분리였습니다.</p>
@@ -216,11 +633,7 @@
 <p>AWS와 GCP 사이의 복제 경로는 PoC 단계에서 AWS Site-to-Site VPN과 GCP HA VPN·BGP로 연결했습니다. 9월 18일 VPN·BGP 자원을 철거한 뒤 VPN을 다시 구축해 최종 복제 경로를 연결했습니다. DMS의 GCP VPC 연결, 두 클라우드 사이의 VPN, Cloud SQL의 사설 연결(PSA)은 각각 다른 구간을 맡습니다.</p>
 <p><strong>Step Functions와 Lambda로 나눈 전환 자동화</strong></p>
 <p>DR 전환은 한 번의 명령으로 끝나는 작업이 아니라 AWS 주문 앱 중지, DMS 상태·지연 확인, Cloud SQL 승격, GCP 준비 상태 확인, DNS 전환을 순서대로 수행해야 했습니다. Lambda는 개별 작업을 실행하고, Step Functions는 작업의 순서·대기·조건 분기·재시도·실패 처리와 실행 상태를 관리하도록 역할을 나눴습니다. 긴 절차를 하나의 스크립트에 모으지 않고, 어느 단계가 성공했고 어디서 멈췄는지 확인하기 위한 구성입니다.</p>
-<h3>보안과 백업 준비</h3>
-<p>AWS 운영 주소에는 ACM 인증서를 적용해 HTTPS를 제공하고, HTTP 요청은 HTTPS로 자동 전환했습니다.</p>
-<p>Public ALB에 WAF를 연결하고 정상 구매 통과, 시험 요청 차단과 로그 기록을 확인했습니다. NetworkPolicy는 작성했지만 실제 적용·통신 시험은 하지 않았습니다. 작성된 정책과 실행 환경의 차단 상태를 구분했습니다.</p>
-<p>RDS 자동 백업 7일 보존은 코드에 정의했고, 수동 스냅샷 보관과 장바구니 테이블의 PITR 활성화도 확인했습니다. PITR은 지정한 과거 시점으로 데이터를 복구하는 기능입니다. AWS S3의 Terraform State 버전 관리도 활성화했습니다. 백업 준비와 실제 Restore 성공은 다른 단계이며, 최종프로젝트의 별도 복원 시험은 수행하지 않았습니다. RDS Multi-AZ 역시 일정상 적용하지 못했습니다.</p>
-<h3>구성요소별 관측과 경보</h3>
+<h3>관측·비용·운영: 장애 위치 확인과 운영 제약</h3>
 <p>관측 도구는 모니터링 서버와 도구 조합을 직접 설치·운영하는 부담을 줄이고, APM 화면에서 애플리케이션 오류·응답 지연·SQL·서비스 호출을 Kubernetes 상태와 함께 분석하려고 WhaTap을 선택했습니다. ALB·RDS 같은 AWS 관리형 자원의 지표는 CloudWatch 연동으로 보완했습니다.</p>
 <div class="table-scroll"><table>
   <thead><tr><th>관측 구성요소</th><th>관찰하거나 관리한 범위</th></tr></thead>
@@ -232,8 +645,11 @@
     <tr><td>CloudWatch 연동</td><td>ALB·RDS·DynamoDB·Valkey 등 AWS 서비스 지표</td></tr>
   </tbody>
 </table></div>
+<p>APM Agent는 Java로 작성된 Cart·Orders·UI에 연결해 요청 내부의 처리 시간과 SQL·외부 호출을 봤고, Node Agent와 Master는 노드·컨테이너·클러스터 상태를, CloudWatch 연동은 ALB·RDS 같은 관리형 자원의 지표를 맡았습니다. 응답 지연은 APM으로 서비스 내부를, 배치 실패나 자원 부족은 Kubernetes 상태를, 저장소 지연은 CloudWatch 지표를 먼저 보는 식으로 장애 위치를 나눠 확인할 수 있게 한 구성입니다.</p>
 <p>각 구성요소의 설치 위치와 역할을 구분했습니다. AWS 장애 알림을 Slack으로 받은 경험은 확인했으며, 정상 복구 알림의 수신 검증은 별도로 남았습니다. 또한 가상 이벤트로 시험한 DR 승인 흐름을 실제 장애 감지부터 전환까지의 전체 통합 시험으로 합치지 않았습니다.</p>
 <p>GCP에서는 Cloud Monitoring과 WhaTap으로 대시보드를 확인했지만, 장애 알림은 구성하지 않았습니다.</p>
+<p>비용은 목표와 시험 범위를 정하는 제약으로 다뤘습니다. 최대 300명 부하 시험은 일정·비용 관리로 진행하지 않았고, GCP 복구 환경은 최소 규모로 상시 기동한다는 방침을 정했지만 실습 중에는 비용 관리를 위해 중지한 시점이 있었습니다. 구성별 비용 절감액은 측정하지 않았으므로 금액으로 제시하지 않습니다.</p>
+<p>배포와 DR 같은 운영 작업은 변경 전 확인, 실행과 승인, 기능 확인, 실패 대응, 결과 보관의 단계로 나눠 기록했습니다(05·06·08절). 시험 원본과 보관 방식은 09절 끝에 정리했고, 증거 자동 수집·업로드는 구현하지 않은 보완안입니다.</p>
 </section>
 
 <section id="cicd"><span class="section-num">05</span><h2>CI/CD 구현과 실제 배포 사례</h2>
@@ -294,6 +710,29 @@
     <tr><td>00:46:09</td><td>실제 HTTP 접속 대상이 GCP로 확인됨 — 시작 후 200.601초</td></tr>
   </tbody>
 </table></div>
+<figure class="diagram fg"><div class="fg-scroll"><svg viewBox="0 0 900 176" role="img" aria-labelledby="fg-timeline-t fg-timeline-d" xmlns="http://www.w3.org/2000/svg"><title id="fg-timeline-t">9월 23일 전환 실행의 관측 시점</title><desc id="fg-timeline-d">전환 Workflow 시작(00:42:48.399)을 0초로 두면, 166.601초(00:45:35)에 DNS에서 GCP 주소가 처음 관측되고, 200.601초(00:46:09)에 실제 HTTP 접속 대상이 GCP로 확인됐다. 장애 감지·판단·승인 대기는 측정 구간에 포함하지 않는다.</desc><defs><marker id="fg-timeline-a-req" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-req"/></marker><marker id="fg-timeline-a-ops" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-ops"/></marker><marker id="fg-timeline-a-dep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-dep"/></marker><marker id="fg-timeline-a-rep" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-rep"/></marker><marker id="fg-timeline-a-gry" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" class="f-gry"/></marker></defs>
+<path d="M20 96 L200 96" class="ln c-gry dash"/>
+<text x="20" y="82" class="s">감지·판단·승인 대기</text>
+<text x="20" y="120" class="s">측정 범위 밖</text>
+<path d="M200 96 L870 96" class="ln c-gry"/>
+<path d="M200 44 L840.013 44" class="ln c-rep"/>
+<path d="M200 38 L200 50" class="ln c-rep"/>
+<path d="M840.013 38 L840.013 50" class="ln c-rep"/>
+<text x="520.006" y="34" text-anchor="middle" class="s f-rep">200.601초: 자동화 시작 → 실제 GCP 연결 (공식 RTO 아님)</text>
+<circle cx="200.0" cy="96" r="5.5" class="f-rep"/>
+<text x="200" y="82" text-anchor="middle" class="b">0초</text>
+<circle cx="731.5" cy="96" r="5.5" class="f-rep"/>
+<text x="731.537" y="82" text-anchor="middle" class="b">166.601초</text>
+<circle cx="840.0" cy="96" r="5.5" class="f-rep"/>
+<text x="840.013" y="82" text-anchor="middle" class="b">200.601초</text>
+<text x="200" y="120" text-anchor="middle" class="s">00:42:48.399</text>
+<text x="200" y="137" text-anchor="middle" class="s">전환 Workflow 시작</text>
+<text x="731.537" y="120" text-anchor="middle" class="s">00:45:35</text>
+<text x="731.537" y="137" text-anchor="middle" class="s">DNS에서 GCP 주소 최초 관측</text>
+<path d="M840.013 104 L840.013 146" class="ln c-gry"/>
+<text x="832.013" y="120" text-anchor="end" class="s">00:46:09</text>
+<text x="880" y="162" text-anchor="end" class="s">실제 HTTP 접속 대상이 GCP로 확인</text>
+</svg></div><figcaption>그림 7. 9월 23일 전환 실행의 관측 시점입니다. 200.601초는 전환 자동화 시작부터 실제 GCP 연결까지이며, 장애 감지·판단·승인 대기는 포함하지 않습니다.</figcaption></figure>
 <p>해당 실행에서 HTTP 응답과 Orders 조회, 완료 알림을 확인했습니다. 전환 후 기존 주문과 신규 데모 주문의 저장·재조회는 별도의 보존 기록과 연결했습니다. 기존 AWS 계정으로 GCP에 다시 로그인하는 시험도 성공했습니다.</p>
 <p>200.601초는 자동화 실행 시작부터 실제 GCP 연결까지의 관측값입니다. 장애 감지·판단·승인 대기까지 포함한 전체 업무 복구시간으로 사용하지 않았습니다.</p>
 <h3>전환 이후에도 남는 운영 조건</h3>
@@ -398,7 +837,7 @@
 <div class="table-scroll"><table>
   <thead><tr><th>개선 지점</th><th>구체적으로 실행할 일</th><th>완료를 확인하는 방법</th></tr></thead>
   <tbody>
-    <tr><td>DB 전용 계정·최소권한</td><td>앱·복제·관리 작업에 필요한 권한을 나누고 전용 계정으로 전환</td><td>주문 저장·조회와 복제는 허용되고, 각 계정에 불필요한 관리 작업은 거부되는지 시험</td></tr>
+    <tr><td>DB 전용 계정·최소권한</td><td>앱·복제·관리 작업에 필요한 권한을 나누고 전용 계정으로 전환. RDS 보안그룹의 5432 허용 범위를 앱·복제 경로로 축소</td><td>주문 저장·조회와 복제는 허용되고, 각 계정의 불필요한 관리 작업과 허용하지 않은 주소의 접속은 거부되는지 시험</td></tr>
     <tr><td>접속정보 순환</td><td>앱이 사용하는 접속정보를 30일마다 전환하는 목표로 A/B 계정 방식 설계. 별도 시험 Pod에서 새 계정의 저장·조회 확인 후 승인·전환. Green 정상 운영을 관찰한 뒤 Blue 종료와 이전 계정 무효화</td><td>Secret 갱신·앱 소비·DB 접속·DMS 연결을 각각 확인. 새 연결 생성과 실패 복귀, 기존 계정 무효화 후 접근 거부까지 검증</td></tr>
     <tr><td>GCP 대기·AWS 중단의 쓰기 통제</td><td>GCP 대기 중 주문 API·앱 계정 쓰기를 제한하고, 전환 시 AWS의 앱 외 DB 쓰기 경로까지 확인</td><td>대기 GCP 쓰기 거부·복제 유지, 전환 후 GCP 쓰기 성공·AWS 쓰기 거부를 DB 결과와 대조</td></tr>
     <tr><td>전체 RTO·RPO</td><td>장애 발생, 감지, 승인, 쓰기 중단, 승격, 실제 접속, 업무 복구 시각을 각각 기록. 장애 경계의 원본·복구 주문을 대조</td><td>전체 복구시간과 주문 ID·상세·금액·상태·완료 시각의 누락·중복·차이를 판정</td></tr>
