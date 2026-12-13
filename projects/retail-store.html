@@ -758,6 +758,8 @@
   </tbody>
 </table></div>
 <p>APM Agent는 Java로 작성된 Cart·Orders·UI에 연결해 요청 내부의 처리 시간과 SQL·외부 호출을 봤고, Node Agent와 Master는 노드·컨테이너·클러스터 상태를, CloudWatch 연동은 ALB·RDS 같은 관리형 자원의 지표를 맡았습니다. 응답 지연은 APM으로 서비스 내부를, 배치 실패나 자원 부족은 Kubernetes 상태를, 저장소 지연은 CloudWatch 지표를 먼저 보는 식으로 장애 위치를 나눠 확인할 수 있게 한 구성입니다.</p>
+<figure class="diagram"><a href="../assets/retail-whatap-cloudwatch-services.jpg"><img src="../assets/retail-whatap-cloudwatch-services.jpg" width="1025" height="452" loading="lazy" alt="WhaTap의 Amazon CloudWatch 연동 설정 화면. AWS ApplicationELB Monitoring, AWS Dynamo DB, AWS ElastiCache Usage, AWS.RDS Monitoring 네 서비스가 활성화되어 있고 수집 주기는 모두 1분이다."></a><figcaption>WhaTap의 CloudWatch 연동 설정(2026-10-02 캡처). ALB·DynamoDB·ElastiCache·RDS 지표를 1분 주기로 수집하도록 켰습니다.</figcaption></figure>
+<figure class="diagram"><a href="../assets/retail-whatap-alb-metrics.jpg"><img src="../assets/retail-whatap-alb-metrics.jpg" width="1200" height="840" loading="lazy" alt="WhaTap의 AWS/ApplicationELB 지표 선택 화면. 리전은 ap-northeast-2이고, RequestCount, HealthyHostCount, UnHealthyHostCount, TargetResponseTime, ActiveConnectionCount, NewConnectionCount, HTTPCode_Target_2XX_Count가 켜져 있다."></a><figcaption>ALB 지표 선택 화면(2026-10-02 캡처). 요청 수, 정상·비정상 대상 수, 대상 응답 시간, 연결 수, 2XX 응답 수를 수집 대상으로 켰습니다.</figcaption></figure>
 <p>각 구성요소의 설치 위치와 역할을 구분했습니다. AWS 장애 알림을 Slack으로 받은 경험은 확인했으며, 정상 복구 알림의 수신 검증은 별도로 남았습니다. 또한 가상 이벤트로 시험한 DR 승인 흐름을 실제 장애 감지부터 전환까지의 전체 통합 시험으로 합치지 않았습니다.</p>
 <p>GCP에서는 Cloud Monitoring과 WhaTap으로 대시보드를 확인했지만, 장애 알림은 구성하지 않았습니다.</p>
 <p>비용은 목표와 시험 범위를 정하는 제약으로 다뤘습니다. 최대 300명 부하 시험은 일정·비용 관리로 진행하지 않았고, GCP 복구 환경은 최소 규모로 상시 기동한다는 방침을 정했지만 실습 중에는 비용 관리를 위해 중지한 시점이 있었습니다. 구성별 비용 절감액은 측정하지 않았으므로 금액으로 제시하지 않습니다.</p>
