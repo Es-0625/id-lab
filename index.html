@@ -248,6 +248,8 @@ html:not(.js) .tabs{display:none}
 .more-card.add .plus{font-family:var(--disp); font-weight:800; font-size:26px; line-height:1}
 .more-card.add div{font-size:13.5px; font-weight:700; margin-top:6px}
 .more-card.add small{display:block; font-weight:500; margin-top:4px; opacity:.85}
+.more-card .mc-link{align-self:flex-start; margin-top:auto; padding-top:12px; font-family:var(--disp); font-weight:700; font-size:13px; color:var(--blue)}
+.more-card a.mc-link:hover{text-decoration:underline}
 
 /* ===== ⑦ 연락처 ===== */
 .contact{background:var(--ink); color:var(--on-panel)}
@@ -607,12 +609,11 @@ html:not(.js) .tabs{display:none}
         <div class="eyebrow rise"><span class="ln"></span><b>06</b> 기타 프로젝트 · 관심사</div>
         <h2 class="sec-h rise d2">그 외에 만들고, 파고드는 것들.</h2>
         <div class="more-grid rise d3">
-          <div class="more-card"><div class="mc-k">AI</div><h3>AI 활용</h3><p>최종 프로젝트에서 평일 오전 AI 예약 브리핑으로 진행 상황·당일 할 일을 파악(2026.09–10). 반복 자료 정리에 AI 활용을 탐색 중.</p></div>
-          <div class="more-card"><div class="mc-k">INTEREST</div><h3>에이전트 관심사</h3><p>자료 탐색·작업 분담·결과 확인 흐름에 관심. 시도와 한계를 학습 기록으로 남기는 중.</p></div>
-          <div class="more-card"><div class="mc-k">WEB</div><h3>페이코맵</h3><p>지도·위치 정보를 다루는 웹 프로젝트.</p></div>
-          <div class="more-card"><div class="mc-k">GAME</div><h3>총알피하기</h3><p>게임 루프·충돌 판정·점수 계산을 다룬 Canvas 웹 게임.</p></div>
-          <div class="more-card"><div class="mc-k">APP</div><h3>DesktopPet · QuizBank</h3><p>WinUI 3 데스크톱 펫, 문제은행 앱.</p></div>
-          <div class="more-card"><div class="mc-k">LAB</div><h3>Azure Practice Lab</h3><p>Azure VM · Application Gateway · VMSS 웹 서버 배포 실습 기록.</p></div>
+          <div class="more-card"><div class="mc-k">AI AGENT</div><h3>AI 아이디어 검토 시스템</h3><p>아이디어와 자료를 받아 목표와 핵심 조건을 확인하고, 관점별로 검토해 근거·문제점·미확인 사항을 보고서로 남기는 에이전트. Codex와 함께 개발 중이며(첫 목표 M1 미완료), 설계·프롬프트·평가 보고서를 공개 저장소에 기록.</p><a class="mc-link" href="https://github.com/Es-0625/ai-review-system" target="_blank" rel="noopener">GitHub 저장소 <span aria-hidden="true">↗</span></a></div>
+          <div class="more-card"><div class="mc-k">AUTOMATION</div><h3>클라우드 채용공고 사이트</h3><p>신입 클라우드 엔지니어 공고를 작업 환경(클라우드·온프레미스·혼합)과 직무 적합도로 나눠 정리한 사이트. 원본 공고가 바뀌면 다시 확인해 반영하고, 확인되지 않은 조건은 '보류'로 남김. Claude·Codex와 함께 제작.</p></div>
+          <div class="more-card"><div class="mc-k">WEB</div><h3>「다음 만남」 AI·클라우드 행사 모음</h3><p>서울·수도권과 온라인의 AI·클라우드 행사를 유형과 주제로 찾는 사이트. 11/28 기준 참여 후보 181건 중 145건의 등록·시청 경로를 확인했고, 항목마다 공식 자료 확인일을 표시. Codex와 함께 제작.</p><a class="mc-link" href="https://ai-cloud-next-meet-20261027.aa3181.chatgpt.site/" target="_blank" rel="noopener">사이트 <span aria-hidden="true">↗</span></a></div>
+          <div class="more-card"><div class="mc-k">AI SKILL</div><h3>Codex 학습 프로젝트 스킬</h3><p>공부할 주제를 말하면 학습 계획을 세우고, 승인된 계획대로 이론·실습 문서를 이어 쓰게 하는 Codex 스킬. 문서 작성·실제 실습·검증 상태를 따로 기록해 AI가 쓴 것과 직접 해 본 것을 구분.</p></div>
+          <div class="more-card"><div class="mc-k">WEB · CLOUD</div><h3>Refelta</h3><p>공식 문서의 변화를 서비스 설명·기능 비교에 연결하는 구독형 지식 서비스를 1인으로 준비 중(출시 전). Codex와 함께 소개 사이트를 만들고, 도메인·DNS·HTTPS와 업무 메일(MX·SPF)을 연결.</p><a class="mc-link" href="https://refelta.cloud/" target="_blank" rel="noopener">refelta.cloud <span aria-hidden="true">↗</span></a></div>
         </div>
       </div>
     </section>
