@@ -232,7 +232,7 @@ html:not(.js) .tabs{display:none}
 .tabs{display:flex; gap:4px; flex:none; align-self:flex-start; padding:4px; margin-bottom:22px; border:1px solid var(--on-panel-line); border-radius:14px}
 .tab{text-align:left; cursor:pointer; background:transparent; border:0; border-radius:10px; padding:9px 18px; transition:background .2s var(--ease); display:flex; flex-direction:column; gap:2px; min-width:0; font:inherit}
 .tab:hover{background:var(--on-panel-track)}
-.tab .tc{font-family:var(--disp); font-weight:800; font-size:11.5px; letter-spacing:.03em; color:var(--on-panel-soft)}
+.tab .tc{font-family:var(--disp); font-weight:800; font-size:11.5px; letter-spacing:.03em; color:var(--on-panel-soft); word-break:keep-all}
 .tab .tt{font-weight:700; font-size:15px; color:var(--on-panel-soft)}
 .tab[aria-selected="true"]{background:var(--paper)}
 .tab[aria-selected="true"] .tc{color:var(--blue)}
@@ -454,7 +454,7 @@ html:not(.js) .tabs{display:none}
         <div class="eyebrow rise"><span class="ln"></span><b>02</b> 소개</div>
         <h2 class="rise d2"><span data-reveal>현장에서 쌓은 <strong class="em">운영 경험</strong>을 <strong class="em">클라우드</strong>로 이어가고 있습니다.</span></h2>
         <p class="about2-p rise d4">목장과 유가공 사업, 교환·반품센터 운영을 경험했습니다. 교환·반품센터에서 업무 흐름을 파악하고 운영 기준을 정리했던 경험을 바탕으로, 클라우드 프로젝트에서도 구축 이후의 운영을 함께 고민했습니다.</p>
-        <p class="about2-p rise d4">베스핀글로벌 멀티클라우드 교육에서 두 차례 팀 프로젝트를 수행했습니다. 중간 프로젝트에서는 AWS 기반 서비스의 Web/WAS/DB 구성을 맡았습니다. 최종 프로젝트에서는 AWS·GCP 환경에서 프로젝트 전반의 기술적 리딩을 맡아 담당 영역 사이의 연결을 조율하고, CI/CD 파이프라인과 GCP 재해복구 PoC를 구축해 실제 서비스 운영을 가정한 배포를 진행했습니다. 교육과 프로젝트에서 배운 내용을 실제 서비스 환경에서 검증하며 역량을 넓혀 가고자 합니다.</p>
+        <p class="about2-p rise d4">베스핀글로벌 멀티클라우드 교육에서 두 차례 팀 프로젝트를 수행했습니다. AWSome 프로젝트에서는 AWS 기반 서비스의 Web/WAS/DB 구성을 맡았습니다. Retail Store OnMart 프로젝트에서는 AWS·GCP 환경에서 프로젝트 전반의 기술적 리딩을 맡아 담당 영역 사이의 연결을 조율하고, CI/CD 파이프라인과 GCP 재해복구 PoC를 구축해 실제 서비스 운영을 가정한 배포를 진행했습니다. 교육과 프로젝트에서 배운 내용을 실제 서비스 환경에서 검증하며 역량을 넓혀 가고자 합니다.</p>
       </div>
     </section>
 
@@ -528,11 +528,11 @@ html:not(.js) .tabs{display:none}
         <div class="shell rise d2">
           <div class="panel">
             <div class="tabs" role="tablist" aria-label="대표 프로젝트">
-              <button class="tab" role="tab" aria-selected="true" aria-controls="p0" data-i="0"><span class="tc">중간 프로젝트</span><span class="tt">PetClinic 3계층</span></button>
-              <button class="tab" role="tab" aria-selected="false" aria-controls="p1" data-i="1"><span class="tc">최종 프로젝트</span><span class="tt">ON MART · CI/CD · DR</span></button>
+              <button class="tab" role="tab" aria-selected="true" aria-controls="p0" data-i="0"><span class="tc">AWSome 프로젝트</span><span class="tt">PetClinic 3계층</span></button>
+              <button class="tab" role="tab" aria-selected="false" aria-controls="p1" data-i="1"><span class="tc">Retail Store OnMart 프로젝트</span><span class="tt">CI/CD · DR</span></button>
             </div>
             <article class="slide on" id="p0">
-              <div class="code">중간 프로젝트 · 3-TIER</div>
+              <div class="code">AWSome 프로젝트 · 3-TIER</div>
               <h3>Spring PetClinic · AWS 3계층 웹 서비스</h3>
               <div class="meta">2026.06.30 – 07.13 · 팀 AWSome 5명 · AWS 3계층(Web · WAS · DB)</div>
               <a class="src read" href="projects/petclinic.html">프로젝트 기록 자세히 읽기 <span aria-hidden="true">↗</span></a>
@@ -566,8 +566,8 @@ html:not(.js) .tabs{display:none}
               </ul>
             </article>
             <article class="slide" id="p1">
-              <div class="code">최종 프로젝트 · CI/CD · DR</div>
-              <h3>ON MART · AWS 운영 &amp; GCP 재해복구</h3>
+              <div class="code">Retail Store OnMart 프로젝트 · CI/CD · DR</div>
+              <h3>AWS 운영 &amp; GCP 재해복구</h3>
               <div class="meta">2026.08 – 10 · 팀 AWSome 5명 · AWS Retail Store Sample App 기반</div>
               <a class="src read" href="projects/retail-store.html">프로젝트 기록 자세히 읽기 <span aria-hidden="true">↗</span></a>
               <p class="role"><b>담당 역할:</b> 기술적 리딩 · CI/CD 파이프라인 · GCP 서비스 배포·DR PoC</p>
