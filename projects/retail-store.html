@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ON MART · AWS 운영과 GCP 재해복구 — 이드's Lab 프로젝트 기록</title>
+<title>Retail Store OnMart 프로젝트 · AWS 운영과 GCP 재해복구 — 이드's Lab 프로젝트 기록</title>
 <meta name="description" content="AWS에서 쇼핑몰의 구매 흐름을 운영하고, 완료 주문을 GCP에 복제해 승인 후 복구 환경으로 전환하는 과정을 구현한 프로젝트입니다. 저는 프로젝트 전반의 기술적 리딩과 CI/CD, GCP 재해복구 개념 검증(PoC)을 담당했습니다.">
 <link rel="stylesheet" href="project.css">
 </head>
@@ -13,10 +13,10 @@
 
 <div class="wrap">
 <div class="hero">
-  <p class="eyebrow">PROJECT LOG / 02 · FINAL</p>
-  <h1>ON MART<br>AWS 운영과 GCP 재해복구</h1>
+  <p class="eyebrow">PROJECT LOG / 02</p>
+  <h1>Retail Store OnMart 프로젝트<br>AWS 운영과 GCP 재해복구</h1>
   <p class="lead">AWS에서 쇼핑몰의 구매 흐름을 운영하고, 완료 주문을 GCP에 복제해 승인 후 복구 환경으로 전환하는 과정을 구현한 프로젝트입니다. 저는 프로젝트 전반의 기술적 리딩과 CI/CD, GCP 재해복구 개념 검증(PoC)을 담당했습니다. 애플리케이션을 배포하는 과정부터 장애 이후 주문을 이어서 처리하는 과정까지, 구성요소 사이의 연결과 확인 기준을 함께 다뤘습니다.</p>
-  <div class="meta"><span>최종 프로젝트</span><span>2026.08.31–10.02</span><span>AWSome · 5명</span><span>기술적 리딩 · CI/CD 파이프라인 · GCP 서비스 배포·DR PoC 담당</span></div>
+  <div class="meta"><span>2026.08.31–10.02</span><span>AWSome · 5명</span><span>기술적 리딩 · CI/CD 파이프라인 · GCP 서비스 배포·DR PoC 담당</span></div>
 </div>
 
 <div class="layout">
@@ -36,7 +36,7 @@
 <div class="table-scroll"><table>
   <thead><tr><th>항목</th><th>내용</th></tr></thead>
   <tbody>
-    <tr><td>프로젝트</td><td>ON MART · AWS Retail Store Sample App 기반 쇼핑몰</td></tr>
+    <tr><td>프로젝트</td><td>Retail Store OnMart 프로젝트 · AWS Retail Store Sample App 기반 쇼핑몰</td></tr>
     <tr><td>기간</td><td>2026.08.31~2026.10.02</td></tr>
     <tr><td>팀</td><td>AWSome · 5명</td></tr>
     <tr><td>개인 담당</td><td>기술적 리딩, CI/CD 파이프라인, GCP 서비스 배포·DR PoC</td></tr>
@@ -80,7 +80,7 @@
 </table></div>
 <p>인프라가 준비됐다는 사실만으로 애플리케이션을 바로 배포할 수 있는 것은 아니었습니다. 이미지 저장소와 권한, 클러스터 접근 경로, 서비스 포트, Secret과 환경 설정이 함께 준비돼야 했습니다. 각 담당자의 결과물이 다음 영역의 입력으로 이어지는 지점을 확인하며 작업을 조율했습니다.</p>
 <h3>진행 확인과 기술 논의 방식</h3>
-<p>매일 아침 진행 상황·당일 계획·막힌 점을 확인하고 피드백을 주고받았습니다. 프로젝트 전체를 이해하기 위해 담당 외 영역도 함께 공부하고, 팀원이 검토할 내용을 공유한 뒤 답변에 맞춰 질문을 이어갔습니다. 방향을 전달하는 데 그쳤던 중간 프로젝트의 경험을 바탕으로, 최종 프로젝트에서는 팀원들이 직접 판단하고 함께 토의하는 방식을 의식했습니다.</p>
+<p>매일 아침 진행 상황·당일 계획·막힌 점을 확인하고 피드백을 주고받았습니다. 프로젝트 전체를 이해하기 위해 담당 외 영역도 함께 공부하고, 팀원이 검토할 내용을 공유한 뒤 답변에 맞춰 질문을 이어갔습니다. 방향을 전달하는 데 그쳤던 AWSome 프로젝트의 경험을 바탕으로, Retail Store OnMart 프로젝트에서는 팀원들이 직접 판단하고 함께 토의하는 방식을 의식했습니다.</p>
 <p>관측 담당자가 어려움을 겪을 때에는 주문 한 건이 어떤 서비스를 거쳐 저장되는지부터 살펴보는 방안을 논의했습니다. UI만 관찰하는 범위에서 DNS·ALB·EKS·데이터 저장소와의 연결까지 시야를 넓히고, 고객이 주문을 완료하는 흐름을 바탕으로 부하 시험 방향을 제안했습니다. 이 경험은 담당 기술을 개별적으로 설명하는 것과 사용자 경험 전체를 기준으로 검증하는 것의 차이를 보여줬습니다.</p>
 <p>CI/CD에서는 애플리케이션 담당과 빌드·환경변수 조건을, 플랫폼 담당과 namespace·ServiceAccount·배포 위치를, 관측 담당과 배포 후 확인 지점을 함께 다뤘습니다. DR에서는 이미지·설정·복제 데이터·접속 전환이 같은 복구 시나리오에 맞는지를 확인했습니다.</p>
 <p>이 문서의 인프라·앱·관측 구성과 종합 시험은 팀의 결과입니다. 개인 수행은 CI/CD와 GCP 배포·DR PoC, 담당 간 연결 검토와 조율을 중심으로 설명합니다. DB 복제 접속정보 갱신 등 다른 담당자의 작업은 공동 작업 범위로 남겼습니다.</p>
@@ -628,7 +628,7 @@
 <p>UI·Checkout 상태 저장소는 Redis와 호환되면서 ElastiCache의 관리형 지원을 받을 수 있고, 오픈소스 라이선스·거버넌스를 고려해 Valkey를 사용했습니다. 노드 크기·Replica·Multi-AZ·장애 전환을 직접 지정하고 그 동작을 관찰하려고, 노드를 직접 구성하는 방식(Node-based)을 택했습니다.</p>
 <p>Valkey는 주 노드 장애 전환 후 UI·Checkout이 정상 동작하는 것까지 확인했지만, 최종 노드 수와 AZ 배치는 남은 자료로 확정하지 못해 적지 않았습니다.</p>
 <p>Orders DB는 코드에서 PostgreSQL 16, db.t4g.micro, gp3 20GB로 정의하고 저장소 암호화를 켰습니다. 공개 접근을 끈 채 DB 서브넷 그룹에 배치했고, 마스터 비밀번호는 RDS가 생성해 Secrets Manager에서 관리하도록 했습니다. 이 사양은 최대 100 VU 시험을 진행한 환경의 값이며, 평균 50명·목표 최대 300명 요구에 맞춘 운영 사양을 측정으로 확정한 것은 아닙니다(08절).</p>
-<p>RDS 자동 백업 7일 보존은 코드에 정의했고, 수동 스냅샷 보관과 장바구니 테이블의 PITR 활성화도 확인했습니다. PITR은 지정한 과거 시점으로 데이터를 복구하는 기능입니다. AWS S3의 Terraform State 버전 관리도 활성화했습니다. 백업 준비와 실제 Restore 성공은 다른 단계이며, 최종프로젝트의 별도 복원 시험은 수행하지 않았습니다. RDS Multi-AZ 역시 일정상 적용하지 못했습니다.</p>
+<p>RDS 자동 백업 7일 보존은 코드에 정의했고, 수동 스냅샷 보관과 장바구니 테이블의 PITR 활성화도 확인했습니다. PITR은 지정한 과거 시점으로 데이터를 복구하는 기능입니다. AWS S3의 Terraform State 버전 관리도 활성화했습니다. 백업 준비와 실제 Restore 성공은 다른 단계이며, Retail Store OnMart 프로젝트의 별도 복원 시험은 수행하지 않았습니다. RDS Multi-AZ 역시 일정상 적용하지 못했습니다.</p>
 <p class="sources">근거: <a href="https://github.com/AWSome-BIT-Bespin/retail-store-infra/blob/6e3083bb9caf6b3947161c4d301f62aacb91be15/aws/modules/rds/main.tf" target="_blank" rel="noopener">RDS 코드</a></p>
 <h3>보안: 보호 경계와 적용 수준</h3>
 <p>보안은 요청이 들어오는 경계마다 보호 방식과 확인 수준을 나눠 정리했습니다. 적용해 확인한 것, 작성했지만 적용하지 않은 것, 코드에 남은 넓은 허용 규칙을 구분합니다.</p>
@@ -981,7 +981,7 @@
 <p>이 경험을 다음 프로젝트에서는 초기 준비 단계부터 적용하려고 합니다. 각 담당자가 제공할 입력과 결과물, 합류 시점, 성공 조건을 먼저 맞추고, 실행 결과가 사용자 기능과 운영 판단으로 이어지는지까지 확인하겠습니다.</p>
 </section>
 
-<div class="next"><span>다른 프로젝트 기록</span><a href="petclinic.html">AWSome · AWS 기반 PetClinic 서비스 구축과 운영 검증</a></div>
+<div class="next"><span>다른 프로젝트 기록</span><a href="petclinic.html">AWSome 프로젝트 · AWS 기반 PetClinic 서비스 구축과 운영 검증</a></div>
 </main>
 </div>
 </div>
